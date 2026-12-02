@@ -1,0 +1,46 @@
+<?php
+
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\DriverController;
+use App\Http\Controllers\Api\RideController;
+use App\Http\Middleware\EnsureNotBlocked;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('v1')->group(function () {
+    Route::middleware('throttle:otp')->group(function () {
+        Route::post('auth/code', [AuthController::class, 'requestCode']);
+        Route::post('auth/verify', [AuthController::class, 'verifyCode']);
+    });
+
+    Route::middleware(['auth:sanctum', EnsureNotBlocked::class])->group(function () {
+        Route::get('me', [AuthController::class, 'me']);
+        Route::patch('me', [AuthController::class, 'update']);
+        Route::post('auth/logout', [AuthController::class, 'logout']);
+
+        // Passenger
+        Route::post('rides/estimate', [RideController::class, 'estimate']);
+        Route::get('rides/current', [RideController::class, 'current']);
+        Route::get('rides', [RideController::class, 'index']);
+        Route::post('rides', [RideController::class, 'store'])->middleware('throttle:10,1');
+        Route::get('rides/{ride}', [RideController::class, 'show']);
+        Route::post('rides/{ride}/cancel', [RideController::class, 'cancel']);
+        Route::post('rides/{ride}/rate', [RideController::class, 'rate']);
+
+        // Driver
+        Route::post('driver/apply', [DriverController::class, 'apply']);
+        Route::prefix('driver')->group(function () {
+            Route::get('me', [DriverController::class, 'me']);
+            Route::post('online', [DriverController::class, 'setOnline']);
+            Route::post('location', [DriverController::class, 'updateLocation'])->middleware('throttle:120,1');
+            Route::get('offer', [DriverController::class, 'offer']);
+            Route::get('rides/current', [DriverController::class, 'current']);
+            Route::get('rides', [DriverController::class, 'history']);
+            Route::get('earnings', [DriverController::class, 'earnings']);
+            Route::post('rides/{ride}/accept', [DriverController::class, 'accept']);
+            Route::post('rides/{ride}/decline', [DriverController::class, 'decline']);
+            Route::post('rides/{ride}/status', [DriverController::class, 'advance']);
+            Route::post('rides/{ride}/cancel', [DriverController::class, 'cancel']);
+            Route::post('rides/{ride}/rate', [DriverController::class, 'rate']);
+        });
+    });
+});

@@ -1,0 +1,23 @@
+<?php
+
+namespace App\Http\Resources;
+
+use Illuminate\Http\Request;
+
+/** @mixin \App\Models\Driver */
+class DriverProfileResource extends DriverResource
+{
+    public function toArray(Request $request): array
+    {
+        return parent::toArray($request) + [
+            'status' => $this->status->value,
+            'is_online' => $this->is_online,
+            'id_number' => $this->id_number,
+            'license_number' => $this->license_number,
+            'license_issued_at' => $this->license_issued_at?->toDateString(),
+            'taxi_license_number' => $this->taxi_license_number,
+            'insurance_expires_at' => $this->insurance_expires_at?->toDateString(),
+            'admin_note' => $this->admin_note,
+        ];
+    }
+}
