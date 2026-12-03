@@ -1,0 +1,65 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+
+import { api, loadToken, saveToken } from './api';
+import { resetRealtime } from './realtime';
+import type { User } from './types';
+
+type AuthState = {
+  ready: boolean;
+  user: User | null;
+  signIn: (token: string, user: User) => Promise<void>;
+  signOut: () => Promise<void>;
+  refresh: () => Promise<void>;
+};
+
+const AuthContext = createContext<AuthState | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [ready, setReady] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+
+  const refresh = useCallback(async () => {
+    try {
+      setUser((await api.me()).data);
+    } catch {
+      await saveToken(null);
+      setUser(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    (async () => {
+      if (await loadToken()) await refresh();
+      setReady(true);
+    })();
+  }, [refresh]);
+
+  const value = useMemo<AuthState>(() => ({
+    ready,
+    user,
+    refresh,
+    signIn: async (token, u) => {
+      await saveToken(token);
+      resetRealtime();
+      setUser(u);
+    },
+    signOut: async () => {
+      try {
+        await api.logout();
+      } catch {
+        // token may already be invalid
+      }
+      await saveToken(null);
+      resetRealtime();
+      setUser(null);
+    },
+  }), [ready, user, refresh]);
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): AuthState {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth outside AuthProvider');
+  return ctx;
+}

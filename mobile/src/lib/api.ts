@@ -1,0 +1,87 @@
+import * as SecureStore from 'expo-secure-store';
+
+import { API_URL } from './config';
+import type { DriverProfile, Place, Quote, Ride, User } from './types';
+
+const TOKEN_KEY = 'derech.token';
+
+let token: string | null = null;
+
+export async function loadToken(): Promise<string | null> {
+  token = await SecureStore.getItemAsync(TOKEN_KEY);
+  return token;
+}
+
+export async function saveToken(value: string | null): Promise<void> {
+  token = value;
+  if (value) await SecureStore.setItemAsync(TOKEN_KEY, value);
+  else await SecureStore.deleteItemAsync(TOKEN_KEY);
+}
+
+export function currentToken(): string | null {
+  return token;
+}
+
+export class ApiError extends Error {
+  constructor(message: string, public status: number, public errors: Record<string, string[]> = {}) {
+    super(message);
+  }
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const res = await fetch(`${API_URL}/api/v1${path}`, {
+    method,
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      'Accept-Language': 'he',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const errors = (data?.errors ?? {}) as Record<string, string[]>;
+    const first = Object.values(errors)[0]?.[0];
+    throw new ApiError(first ?? data?.message ?? 'משהו השתבש. נסה שוב', res.status, errors);
+  }
+  return data as T;
+}
+
+type One<T> = { data: T };
+type Maybe<T> = { data: T | null };
+
+export const api = {
+  requestCode: (phone: string) => request<{ phone: string }>('POST', '/auth/code', { phone }),
+  verifyCode: (phone: string, code: string, name?: string) =>
+    request<{ token: string; user: User; is_new: boolean }>('POST', '/auth/verify', { phone, code, name, device_name: 'mobile' }),
+  me: () => request<One<User>>('GET', '/me'),
+  updateMe: (data: Partial<Pick<User, 'name'>> & { fcm_token?: string }) => request<One<User>>('PATCH', '/me', data),
+  logout: () => request('POST', '/auth/logout'),
+
+  // Passenger
+  estimate: (pickup: Place, dropoff: Place) => request<Quote>('POST', '/rides/estimate', { pickup, dropoff }),
+  requestRide: (pickup: Place, dropoff: Place, payment_method: 'cash' | 'card' = 'cash') =>
+    request<One<Ride>>('POST', '/rides', { pickup, dropoff, payment_method }),
+  currentRide: () => request<Maybe<Ride>>('GET', '/rides/current'),
+  ride: (id: number) => request<One<Ride>>('GET', `/rides/${id}`),
+  cancelRide: (id: number, reason?: string) => request<One<Ride>>('POST', `/rides/${id}/cancel`, { reason }),
+  rateRide: (id: number, stars: number, comment?: string) => request('POST', `/rides/${id}/rate`, { stars, comment }),
+
+  // Driver
+  driverApply: (data: Record<string, unknown>) => request<One<DriverProfile>>('POST', '/driver/apply', data),
+  driverMe: () => request<One<DriverProfile>>('GET', '/driver/me'),
+  driverOnline: (online: boolean) => request<One<DriverProfile>>('POST', '/driver/online', { online }),
+  driverLocation: (lat: number, lng: number, heading?: number | null) =>
+    request('POST', '/driver/location', { lat, lng, heading: heading == null || heading < 0 ? null : Math.round(heading) % 360 }),
+  driverOffer: () => request<Maybe<Ride> & { expires_at: string | null }>('GET', '/driver/offer'),
+  driverAccept: (id: number) => request<One<Ride>>('POST', `/driver/rides/${id}/accept`),
+  driverDecline: (id: number) => request('POST', `/driver/rides/${id}/decline`),
+  driverCurrent: () => request<Maybe<Ride>>('GET', '/driver/rides/current'),
+  driverAdvance: (id: number, status: 'arrived' | 'in_progress' | 'completed') =>
+    request<One<Ride>>('POST', `/driver/rides/${id}/status`, { status }),
+  driverCancel: (id: number, reason?: string) => request<One<Ride>>('POST', `/driver/rides/${id}/cancel`, { reason }),
+  driverRate: (id: number, stars: number) => request('POST', `/driver/rides/${id}/rate`, { stars }),
+  driverEarnings: () => request<{ today: number; today_rides: number; week: number; week_rides: number }>('GET', '/driver/earnings'),
+};
