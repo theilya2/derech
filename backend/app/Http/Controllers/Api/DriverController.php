@@ -1,0 +1,215 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Enums\DriverStatus;
+use App\Enums\DriverType;
+use App\Enums\RideStatus;
+use App\Enums\UserRole;
+use App\Events\DriverLocationUpdated;
+use App\Http\Controllers\Controller;
+use App\Http\Resources\DriverProfileResource;
+use App\Http\Resources\RideResource;
+use App\Models\Driver;
+use App\Models\Ride;
+use App\Services\Dispatch\Dispatcher;
+use App\Services\Rides\RideService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+/** Driver app endpoints. */
+class DriverController extends Controller
+{
+    public function __construct(
+        private Dispatcher $dispatcher,
+        private RideService $rides,
+    ) {}
+
+    /** Sign up as a driver (or update a pending/rejected application). */
+    public function apply(Request $request): DriverProfileResource
+    {
+        $user = $request->user();
+        $existing = $user->driver;
+
+        if ($existing && $existing->isApproved()) {
+            throw ValidationException::withMessages(['driver' => __('rides.already_driver')]);
+        }
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'type' => ['required', Rule::enum(DriverType::class)],
+            'id_number' => ['required', 'digits_between:5,9'],
+            'license_number' => ['required', 'string', 'max:30'],
+            'license_issued_at' => ['required', 'date', 'before:today'],
+            'taxi_license_number' => ['required_if:type,taxi', 'nullable', 'string', 'max:30'],
+            'vehicle_make' => ['required', 'string', 'max:50'],
+            'vehicle_model' => ['required', 'string', 'max:50'],
+            'vehicle_color' => ['required', 'string', 'max:30'],
+            'vehicle_year' => ['required', 'integer', 'min:1990', 'max:'.(now()->year + 1)],
+            'plate_number' => ['required', 'string', 'max:15'],
+            'insurance_expires_at' => ['required', 'date', 'after:today'],
+        ]);
+
+        $user->update(['name' => $data['name']]);
+        unset($data['name']);
+
+        $driver = Driver::updateOrCreate(
+            ['user_id' => $user->id],
+            $data + ['status' => DriverStatus::Pending],
+        );
+        $user->setRelation('driver', $driver);
+        if ($user->role === UserRole::Passenger) {
+            $user->forceFill(['role' => UserRole::Driver])->save();
+        }
+
+        return new DriverProfileResource($driver->load('user'));
+    }
+
+    public function me(Request $request): DriverProfileResource
+    {
+        return new DriverProfileResource($this->driver($request)->load('user'));
+    }
+
+    public function setOnline(Request $request): DriverProfileResource
+    {
+        $driver = $this->driver($request);
+        $data = $request->validate(['online' => ['required', 'boolean']]);
+
+        if ($data['online'] && ! $driver->isApproved()) {
+            throw ValidationException::withMessages(['driver' => __('rides.driver_not_approved')]);
+        }
+
+        $driver->forceFill(['is_online' => $data['online']])->save();
+
+        return new DriverProfileResource($driver->load('user'));
+    }
+
+    /** Called by the driver app every few seconds while online. */
+    public function updateLocation(Request $request): JsonResponse
+    {
+        $driver = $this->driver($request);
+        $data = $request->validate([
+            'lat' => ['required', 'numeric', 'between:-90,90'],
+            'lng' => ['required', 'numeric', 'between:-180,180'],
+            'heading' => ['nullable', 'integer', 'between:0,359'],
+        ]);
+
+        $driver->forceFill($data + ['location_updated_at' => now()])->save();
+
+        if ($ride = $driver->activeRide()) {
+            DriverLocationUpdated::dispatch($ride->id, $driver);
+        }
+
+        return response()->json(['message' => 'ok']);
+    }
+
+    /** The offer waiting for this driver, if any (fallback when a socket event was missed). */
+    public function offer(Request $request): JsonResponse
+    {
+        $driver = $this->driver($request);
+        $ride = Ride::where('offered_driver_id', $driver->id)
+            ->where('status', RideStatus::Searching->value)
+            ->where('offer_expires_at', '>', now())
+            ->first();
+
+        return response()->json([
+            'data' => $ride ? new RideResource($ride) : null,
+            'expires_at' => $ride?->offer_expires_at?->toIso8601String(),
+        ]);
+    }
+
+    public function accept(Request $request, Ride $ride): RideResource
+    {
+        $driver = $this->driver($request);
+
+        if (! $this->dispatcher->accept($ride, $driver)) {
+            throw ValidationException::withMessages(['ride' => __('rides.offer_gone')]);
+        }
+
+        return new RideResource($ride->refresh()->load('passenger'));
+    }
+
+    public function decline(Request $request, Ride $ride): JsonResponse
+    {
+        $this->dispatcher->decline($ride, $this->driver($request));
+
+        return response()->json(['message' => 'ok']);
+    }
+
+    public function current(Request $request): JsonResponse
+    {
+        $ride = $this->driver($request)->activeRide()?->load('passenger');
+
+        return response()->json(['data' => $ride ? new RideResource($ride) : null]);
+    }
+
+    public function advance(Request $request, Ride $ride): RideResource
+    {
+        $this->authorizeDriver($request, $ride);
+        $data = $request->validate([
+            'status' => ['required', Rule::in([RideStatus::Arrived->value, RideStatus::InProgress->value, RideStatus::Completed->value])],
+        ]);
+
+        return new RideResource($this->rides->advance($ride, RideStatus::from($data['status']))->load('passenger'));
+    }
+
+    public function cancel(Request $request, Ride $ride): RideResource
+    {
+        $this->authorizeDriver($request, $ride);
+        $request->validate(['reason' => ['nullable', 'string', 'max:255']]);
+
+        return new RideResource($this->rides->cancel($ride, 'driver', $request->input('reason')));
+    }
+
+    public function rate(Request $request, Ride $ride): JsonResponse
+    {
+        $this->authorizeDriver($request, $ride);
+        $data = $request->validate([
+            'stars' => ['required', 'integer', 'between:1,5'],
+            'comment' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $this->rides->rate($ride, $request->user(), $data['stars'], $data['comment'] ?? null);
+
+        return response()->json(['message' => 'ok']);
+    }
+
+    public function history(Request $request): AnonymousResourceCollection
+    {
+        return RideResource::collection(
+            $this->driver($request)->rides()->with('passenger')->latest('id')->paginate(20)
+        );
+    }
+
+    /** Totals for today and the last 7 days, in agorot. */
+    public function earnings(Request $request): JsonResponse
+    {
+        $completed = $this->driver($request)->rides()->where('status', RideStatus::Completed->value);
+
+        return response()->json([
+            'today' => (int) (clone $completed)->where('completed_at', '>=', now()->startOfDay())->sum('final_fare'),
+            'today_rides' => (clone $completed)->where('completed_at', '>=', now()->startOfDay())->count(),
+            'week' => (int) (clone $completed)->where('completed_at', '>=', now()->subDays(7))->sum('final_fare'),
+            'week_rides' => (clone $completed)->where('completed_at', '>=', now()->subDays(7))->count(),
+            'currency' => config('rides.currency'),
+        ]);
+    }
+
+    private function driver(Request $request): Driver
+    {
+        $driver = $request->user()->driver;
+        abort_unless($driver, 403, __('rides.not_a_driver'));
+        // Only the apply endpoint should answer 201 Created.
+        $driver->wasRecentlyCreated = false;
+
+        return $driver;
+    }
+
+    private function authorizeDriver(Request $request, Ride $ride): void
+    {
+        abort_unless($ride->driver_id === $this->driver($request)->id, 404);
+    }
+}

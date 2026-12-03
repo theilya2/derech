@@ -1,0 +1,40 @@
+<?php
+
+namespace App\Http\Resources;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/** @mixin \App\Models\Ride */
+class RideResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'status' => $this->status->value,
+            'pickup' => ['lat' => $this->pickup_lat, 'lng' => $this->pickup_lng, 'address' => $this->pickup_address],
+            'dropoff' => ['lat' => $this->dropoff_lat, 'lng' => $this->dropoff_lng, 'address' => $this->dropoff_address],
+            'estimated_distance_m' => $this->estimated_distance_m,
+            'estimated_duration_s' => $this->estimated_duration_s,
+            'estimated_fare' => $this->estimated_fare,
+            'final_fare' => $this->final_fare,
+            'currency' => $this->currency,
+            'payment_method' => $this->payment_method->value,
+            'payment_status' => $this->payment_status,
+            'driver' => $this->whenLoaded('driver', fn () => $this->driver ? new DriverResource($this->driver) : null),
+            'passenger' => $this->whenLoaded('passenger', fn () => [
+                'name' => $this->passenger->name,
+                'phone' => $this->passenger->phone,
+                'rating' => $this->passenger->rating_avg,
+            ]),
+            'accepted_at' => $this->accepted_at?->toIso8601String(),
+            'arrived_at' => $this->arrived_at?->toIso8601String(),
+            'started_at' => $this->started_at?->toIso8601String(),
+            'completed_at' => $this->completed_at?->toIso8601String(),
+            'cancelled_at' => $this->cancelled_at?->toIso8601String(),
+            'cancelled_by' => $this->cancelled_by,
+            'created_at' => $this->created_at?->toIso8601String(),
+        ];
+    }
+}
