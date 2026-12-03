@@ -1,0 +1,15 @@
+.git
+mobile
+backend/vendor
+backend/node_modules
+backend/.env
+backend/tests
+backend/database/database.sqlite
+backend/storage/logs/*
+backend/storage/framework/cache/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+backend/public/css/filament
+backend/public/js/filament
+backend/public/fonts/filament
+deploy/.env
