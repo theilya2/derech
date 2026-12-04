@@ -1,0 +1,11 @@
+# Site file for the shared Caddy proxy (e.g. /etc/caddy/sites/derech.caddy).
+# Replace the host with the real domain once there is one, then reload Caddy.
+derech.185-250-36-27.sslip.io {
+	encode zstd gzip
+
+	# Realtime (Laravel Reverb, Pusher protocol)
+	@reverb path /app/* /apps/*
+	reverse_proxy @reverb derech-reverb-1:8081
+
+	reverse_proxy derech-web-1:8080
+}
