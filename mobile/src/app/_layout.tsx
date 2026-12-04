@@ -1,5 +1,8 @@
 import { Heebo_400Regular, Heebo_500Medium, Heebo_700Bold, Heebo_800ExtraBold, useFonts } from '@expo-google-fonts/heebo';
 import { Stack } from 'expo-router';
+
+// Show render errors on screen (with a retry button) instead of closing the app.
+export { ErrorBoundary } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';

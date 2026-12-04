@@ -25,6 +25,13 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         googleMaps: { apiKey: process.env.GOOGLE_MAPS_ANDROID_KEY },
       },
     },
+    runtimeVersion: { policy: 'appVersion' },
+    updates: {
+      url: 'https://u.expo.dev/0baa386f-8242-4c6e-8438-6e6f79f19c30',
+      // Fetch a new JS update on launch and apply it on the next start.
+      checkAutomatically: 'ON_LOAD',
+      fallbackToCacheTimeout: 0,
+    },
     extra: {
       ...config.extra,
       eas: { projectId: '0baa386f-8242-4c6e-8438-6e6f79f19c30' },
