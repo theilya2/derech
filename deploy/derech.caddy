@@ -1,6 +1,12 @@
 # Site file for the shared Caddy proxy (e.g. /etc/caddy/sites/derech.caddy).
 # Replace the host with the real domain once there is one, then reload Caddy.
 derech.185-250-36-27.sslip.io {
+	# The server's wildcard *.185-250-36-27.sslip.io site (LIITSHOP) covers this name, so Caddy
+	# only issues our certificate on demand. Keep this while the host is under that wildcard.
+	tls {
+		on_demand
+	}
+
 	encode zstd gzip
 
 	# Realtime (Laravel Reverb, Pusher protocol)
