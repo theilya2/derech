@@ -23,6 +23,20 @@ EXPO_PUBLIC_APP_VARIANT=driver npx expo start   # אפליקציית נהג
 | הזמנה: מחיר משוער, מזומן או כרטיס, החלקה להזמנה | הצעת נסיעה עם ספירה לאחור, קבל או דלג |
 | בדרך: דקות, שלבי נסיעה, לוחית רישוי, חיוג, ביטול, דירוג | נסיעה פעילה: ניווט ב-Waze, שלב הבא, סיום ודירוג נוסע |
 
+## גרסת בדיקה לאנדרואיד (APK)
+
+הבנייה נעשית ב-EAS של Expo, עם שני פרופילים ב-`eas.json` שמחוברים לשרת החי:
+
+- `passenger-test`: אפליקציית הנוסע (`com.derech.app`)
+- `driver-test`: אפליקציית הנהג (`com.derech.driver`), אפשר להתקין את שתיהן באותו טלפון
+
+מפתח Google Maps לאנדרואיד נשמר כמשתנה סביבה `GOOGLE_MAPS_ANDROID_KEY` בפרויקט ב-expo.dev (סביבת preview), ולא בקוד.
+
+```bash
+npx eas-cli build --platform android --profile passenger-test
+npx eas-cli build --platform android --profile driver-test
+```
+
 ## עדיין חסר
 
 - חיפוש כתובות (צריך מפתח Google Places). בינתיים בוחרים יעד על המפה.
