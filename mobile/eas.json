@@ -24,7 +24,8 @@
       },
       "env": {
         "EXPO_PUBLIC_APP_VARIANT": "passenger"
-      }
+      },
+      "channel": "passenger"
     },
     "driver-test": {
       "extends": "base",
@@ -35,7 +36,8 @@
       },
       "env": {
         "EXPO_PUBLIC_APP_VARIANT": "driver"
-      }
+      },
+      "channel": "driver"
     }
   }
 }
