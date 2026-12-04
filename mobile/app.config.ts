@@ -14,6 +14,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 
   return {
     ...config,
+    owner: 'theilya2',
     name: driver ? 'דרך נהגים' : 'דרך',
     slug: config.slug ?? 'derech',
     ios: { ...config.ios, bundleIdentifier: id },
