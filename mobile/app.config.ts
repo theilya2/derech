@@ -1,0 +1,33 @@
+import type { ConfigContext, ExpoConfig } from 'expo/config';
+
+/**
+ * Builds on app.json. One codebase makes two apps:
+ * EXPO_PUBLIC_APP_VARIANT=driver gives the driver app its own name and package,
+ * so both can be installed on the same phone.
+ *
+ * GOOGLE_MAPS_ANDROID_KEY is read from the build environment (an EAS environment
+ * variable), never from the repository.
+ */
+export default ({ config }: ConfigContext): ExpoConfig => {
+  const driver = process.env.EXPO_PUBLIC_APP_VARIANT === 'driver';
+  const id = driver ? 'com.derech.driver' : 'com.derech.app';
+
+  return {
+    ...config,
+    owner: 'theilya2',
+    name: driver ? 'דרך נהגים' : 'דרך',
+    slug: config.slug ?? 'derech',
+    ios: { ...config.ios, bundleIdentifier: id },
+    android: {
+      ...config.android,
+      package: id,
+      config: {
+        googleMaps: { apiKey: process.env.GOOGLE_MAPS_ANDROID_KEY },
+      },
+    },
+    extra: {
+      ...config.extra,
+      eas: { projectId: '0baa386f-8242-4c6e-8438-6e6f79f19c30' },
+    },
+  };
+};

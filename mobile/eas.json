@@ -1,0 +1,32 @@
+{
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "base": {
+      "node": "22.12.0",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://derech.185-250-36-27.sslip.io",
+        "EXPO_PUBLIC_REVERB_HOST": "derech.185-250-36-27.sslip.io",
+        "EXPO_PUBLIC_REVERB_PORT": "443",
+        "EXPO_PUBLIC_REVERB_SCHEME": "https",
+        "EXPO_PUBLIC_REVERB_APP_KEY": "9bdc731672be7e86f0048eb549dccec2"
+      }
+    },
+    "passenger-test": {
+      "extends": "base",
+      "distribution": "internal",
+      "environment": "preview",
+      "android": { "buildType": "apk" },
+      "env": { "EXPO_PUBLIC_APP_VARIANT": "passenger" }
+    },
+    "driver-test": {
+      "extends": "base",
+      "distribution": "internal",
+      "environment": "preview",
+      "android": { "buildType": "apk" },
+      "env": { "EXPO_PUBLIC_APP_VARIANT": "driver" }
+    }
+  }
+}
