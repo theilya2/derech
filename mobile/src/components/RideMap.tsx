@@ -2,6 +2,7 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 
 import type { LatLng } from '@/lib/types';
+import { mapsEnabled } from '@/lib/maps';
 import { colors } from '@/theme';
 
 type Props = {
@@ -23,7 +24,7 @@ export function RideMap({ me, pickup, dropoff, car, cars = [], style, dark }: Pr
 
   return (
     <View style={[{ overflow: 'hidden', backgroundColor: dark ? colors.nightCard : colors.map }, style]}>
-      <MapView
+      {mapsEnabled && <MapView
         style={{ flex: 1 }}
         initialRegion={{ ...ll(center), latitudeDelta: 0.03, longitudeDelta: 0.03 }}
         showsUserLocation={!!me}
@@ -36,7 +37,7 @@ export function RideMap({ me, pickup, dropoff, car, cars = [], style, dark }: Pr
         {pickup && dropoff && <Polyline coordinates={[ll(pickup), ll(dropoff)]} strokeColor={colors.indigo} strokeWidth={5} />}
         {car && <Marker coordinate={ll(car)} title="הנהג" pinColor={colors.ink} />}
         {cars.map((c, i) => <Marker key={i} coordinate={ll(c)} pinColor={colors.ink} />)}
-      </MapView>
+      </MapView>}
     </View>
   );
 }

@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { T } from '@/components/T';
 import { addressFor, useMyLocation } from '@/lib/location';
+import { mapsEnabled } from '@/lib/maps';
 import { setSaved, type SavedKind } from '@/lib/places';
 import type { LatLng } from '@/lib/types';
 import { colors, radius } from '@/theme';
@@ -31,7 +32,7 @@ export default function Pick() {
 
   return (
     <View style={{ flex: 1 }}>
-      <MapView
+      {mapsEnabled ? <MapView
         style={{ flex: 1 }}
         initialRegion={{ latitude: start.lat, longitude: start.lng, latitudeDelta: 0.02, longitudeDelta: 0.02 }}
         showsUserLocation
@@ -40,7 +41,7 @@ export default function Pick() {
           setCenter(p);
           setAddress(await addressFor(p));
         }}
-      />
+      /> : <View style={{ flex: 1, backgroundColor: colors.map }} />}
       <View pointerEvents="none" style={{ position: 'absolute', top: '50%', alignSelf: 'center', marginTop: -36 }}>
         <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: colors.lime, borderWidth: 4, borderColor: colors.ink }} />
         <View style={{ width: 4, height: 16, backgroundColor: colors.ink, alignSelf: 'center' }} />
@@ -48,7 +49,7 @@ export default function Pick() {
       <SafeAreaView edges={['bottom']} style={{ position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: colors.ground, borderTopLeftRadius: radius.l, borderTopRightRadius: radius.l, padding: 16, gap: 14 }}>
         <View style={{ gap: 2, paddingHorizontal: 4 }}>
           <T size={14} color={colors.muted}>{save === 'home' ? 'הכתובת של הבית' : save === 'work' ? 'הכתובת של העבודה' : 'היעד'}</T>
-          <T w="black" size={24}>{address ?? 'הזז את המפה אל היעד'}</T>
+          <T w="black" size={24}>{address ?? (mapsEnabled ? 'הזז את המפה אל היעד' : 'המיקום הנוכחי שלך')}</T>
         </View>
         <Button title={save ? 'שמור והמשך' : 'זה היעד'} variant="lime" onPress={confirm} height={64} />
         <Button title="חזרה" variant="ghost" onPress={() => router.back()} height={48} />
