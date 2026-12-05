@@ -1,0 +1,4 @@
+{
+    "(and :count more error)": "(ועוד שגיאה אחת)",
+    "(and :count more errors)": "(ועוד :count שגיאות)"
+}
