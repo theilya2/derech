@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type KeyboardTypeOptions } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type KeyboardTypeOptions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
@@ -31,9 +32,48 @@ const FIELDS: Field[] = [
 
 const THIS_YEAR = new Date().getFullYear();
 
+type Side = 'front' | 'back';
+
+async function takePhoto(fromCamera: boolean): Promise<string | null> {
+  const perm = fromCamera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
+  if (!perm.granted) {
+    Alert.alert(fromCamera ? 'אין גישה למצלמה' : 'אין גישה לתמונות', 'אפשר לאשר גישה בהגדרות הטלפון.');
+    return null;
+  }
+  const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.6, allowsEditing: false };
+  const res = fromCamera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
+  return res.canceled ? null : res.assets[0]?.uri ?? null;
+}
+
+function LicensePhoto({ side, uri, onPicked, error }: { side: Side; uri?: string; onPicked: (uri: string) => void; error?: string }) {
+  const label = side === 'front' ? 'צד קדמי' : 'צד אחורי';
+  const pick = () => Alert.alert(`רישיון נהיגה · ${label}`, undefined, [
+    { text: 'צילום עכשיו', onPress: async () => { const u = await takePhoto(true); if (u) onPicked(u); } },
+    { text: 'בחירה מהתמונות', onPress: async () => { const u = await takePhoto(false); if (u) onPicked(u); } },
+    { text: 'ביטול', style: 'cancel' },
+  ]);
+  return (
+    <View style={{ flex: 1, gap: 6 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`צילום רישיון נהיגה, ${label}`} onPress={pick}
+        style={{ height: 120, borderRadius: radius.s, backgroundColor: colors.nightCard, overflow: 'hidden', alignItems: 'center', justifyContent: 'center',
+          borderWidth: 2, borderStyle: uri ? 'solid' : 'dashed', borderColor: uri ? colors.lime : error ? '#FF8A80' : colors.nightLine }}>
+        {uri ? <Image source={{ uri }} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : (
+          <>
+            <T w="black" size={28} color={colors.lime}>+</T>
+            <T w="medium" size={14} color="#FFFFFF">{label}</T>
+          </>
+        )}
+      </Pressable>
+      {uri && <T size={12} color={colors.nightMuted} style={{ textAlign: 'center' }}>לחיצה להחלפה</T>}
+      {error && <T size={13} color="#FF8A80">{error}</T>}
+    </View>
+  );
+}
+
 export default function Apply() {
   const [type, setType] = useState<'taxi' | 'private'>('taxi');
   const [values, setValues] = useState<Record<string, string>>({});
+  const [photos, setPhotos] = useState<Partial<Record<Side, string>>>({});
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +83,7 @@ export default function Apply() {
     setError(null);
     setErrors({});
     try {
-      await api.driverApply({ ...values, type, vehicle_year: Number(values.vehicle_year) || undefined });
+      await api.driverApply({ ...values, type, vehicle_year: Number(values.vehicle_year) || undefined }, photos);
       router.replace('/driver');
     } catch (e) {
       if (e instanceof ApiError) {
@@ -101,6 +141,16 @@ export default function Apply() {
               {errors[f.key]?.[0] && <T size={13} color="#FF8A80">{errors[f.key][0]}</T>}
             </View>
           ))}
+
+          <View style={{ gap: 6 }}>
+            <T w="medium" size={14} color={colors.nightMuted}>צילום רישיון הנהיגה, משני הצדדים</T>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              {(['front', 'back'] as const).map((side) => (
+                <LicensePhoto key={side} side={side} uri={photos[side]} error={errors[`license_${side}`]?.[0]}
+                  onPicked={(uri) => setPhotos((p) => ({ ...p, [side]: uri }))} />
+              ))}
+            </View>
+          </View>
 
           {error && <T w="medium" color="#FF8A80">{error}</T>}
           <Button title="שליחה לאישור" variant="lime" onPress={submit} loading={busy} height={64} />

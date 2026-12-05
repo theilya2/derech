@@ -21,6 +21,7 @@ class DriverProfileResource extends DriverResource
             'license_issued_at' => $this->license_issued_at?->toDateString(),
             'taxi_license_number' => $this->taxi_license_number,
             'insurance_expires_at' => $this->insurance_expires_at?->toDateString(),
+            'has_license_photos' => $this->license_front_path !== null && $this->license_back_path !== null,
             'admin_note' => $this->admin_note,
         ];
     }

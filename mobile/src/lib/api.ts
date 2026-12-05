@@ -29,15 +29,17 @@ export class ApiError extends Error {
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const form = body instanceof FormData;
   const res = await fetch(`${API_URL}/api/v1${path}`, {
     method,
     headers: {
       Accept: 'application/json',
-      'Content-Type': 'application/json',
+      // FormData sets its own multipart boundary.
+      ...(form ? {} : { 'Content-Type': 'application/json' }),
       'Accept-Language': 'he',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : form ? body : JSON.stringify(body),
   });
 
   const data = await res.json().catch(() => ({}));
@@ -73,7 +75,17 @@ export const api = {
   rateRide: (id: number, stars: number, comment?: string) => request('POST', `/rides/${id}/rate`, { stars, comment }),
 
   // Driver
-  driverApply: (data: Record<string, unknown>) => request<One<DriverProfile>>('POST', '/driver/apply', data),
+  /** Multipart: fields plus license_front / license_back photos (local file URIs). */
+  driverApply: (data: Record<string, string | number | undefined>, photos: { front?: string; back?: string }) => {
+    const body = new FormData();
+    for (const [k, v] of Object.entries(data)) if (v !== undefined && v !== '') body.append(k, String(v));
+    for (const side of ['front', 'back'] as const) {
+      const uri = photos[side];
+      // React Native's FormData takes { uri, name, type } for files.
+      if (uri) body.append(`license_${side}`, { uri, name: `license-${side}.jpg`, type: 'image/jpeg' } as unknown as Blob);
+    }
+    return request<One<DriverProfile>>('POST', '/driver/apply', body);
+  },
   driverMe: () => request<One<DriverProfile>>('GET', '/driver/me'),
   driverOnline: (online: boolean) => request<One<DriverProfile>>('POST', '/driver/online', { online }),
   driverLocation: (lat: number, lng: number, heading?: number | null) =>

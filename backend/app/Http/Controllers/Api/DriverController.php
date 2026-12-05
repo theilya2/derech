@@ -55,14 +55,28 @@ class DriverController extends Controller
             'vehicle_year' => ['required', 'integer', 'min:1990', 'max:'.(now()->year + 1)],
             'plate_number' => ['required', 'string', 'max:15'],
             'insurance_expires_at' => ['required', 'date', 'after:today'],
+            // Both sides of the driving licence; required unless already on file.
+            'license_front' => [$existing?->license_front_path ? 'nullable' : 'required', 'image', 'max:10240'],
+            'license_back' => [$existing?->license_back_path ? 'nullable' : 'required', 'image', 'max:10240'],
         ]);
+
+        $photos = [];
+        foreach (['front', 'back'] as $side) {
+            if ($file = $request->file("license_{$side}")) {
+                $photos["license_{$side}_path"] = $file->store("driver-licenses/{$user->id}", 'local');
+                if ($old = $existing?->{"license_{$side}_path"}) {
+                    \Illuminate\Support\Facades\Storage::disk('local')->delete($old);
+                }
+            }
+            unset($data["license_{$side}"]);
+        }
 
         $user->update(['name' => $data['name']]);
         unset($data['name']);
 
         $driver = Driver::updateOrCreate(
             ['user_id' => $user->id],
-            $data + ['status' => DriverStatus::Pending],
+            $data + $photos + ['status' => DriverStatus::Pending],
         );
         $user->setRelation('driver', $driver);
         if ($user->role === UserRole::Passenger) {

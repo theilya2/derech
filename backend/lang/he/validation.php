@@ -42,6 +42,10 @@ return [
     'numeric' => ':attribute צריך להיות מספר.',
     'regex' => ':attribute אינו בפורמט הנכון.',
     'required' => 'צריך למלא :attribute.',
+    'custom' => [
+        'license_front' => ['required' => 'צריך לצרף צילום של הצד הקדמי של הרישיון.'],
+        'license_back' => ['required' => 'צריך לצרף צילום של הצד האחורי של הרישיון.'],
+    ],
     'required_if' => 'צריך למלא :attribute.',
     'required_with' => 'צריך למלא :attribute.',
     'size' => [
@@ -59,6 +63,8 @@ return [
         'code' => 'קוד',
         'type' => 'סוג נהג',
         'id_number' => 'תעודת זהות',
+        'license_front' => 'צילום הצד הקדמי של הרישיון',
+        'license_back' => 'צילום הצד האחורי של הרישיון',
         'license_number' => 'מספר רישיון נהיגה',
         'license_issued_at' => 'תאריך הוצאת רישיון',
         'taxi_license_number' => 'מספר רישיון מונית',

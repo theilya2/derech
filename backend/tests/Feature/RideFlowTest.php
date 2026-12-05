@@ -197,7 +197,8 @@ class RideFlowTest extends TestCase
         $user = User::factory()->create();
         Sanctum::actingAs($user);
 
-        $this->postJson('/api/v1/driver/apply', [
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $form = [
             'name' => 'יוסי כהן',
             'type' => 'taxi',
             'id_number' => '123456789',
@@ -210,7 +211,22 @@ class RideFlowTest extends TestCase
             'vehicle_year' => 2021,
             'plate_number' => '12-345-67',
             'insurance_expires_at' => now()->addYear()->toDateString(),
-        ])->assertCreated()->assertJsonPath('data.status', 'pending');
+        ];
+
+        // Both sides of the licence are required.
+        $this->postJson('/api/v1/driver/apply', $form)->assertUnprocessable()
+            ->assertJsonValidationErrors(['license_front', 'license_back']);
+
+        $this->post('/api/v1/driver/apply', $form + [
+            'license_front' => \Illuminate\Http\UploadedFile::fake()->image('front.jpg'),
+            'license_back' => \Illuminate\Http\UploadedFile::fake()->image('back.jpg'),
+        ], ['Accept' => 'application/json'])->assertCreated()
+            ->assertJsonPath('data.status', 'pending')
+            ->assertJsonPath('data.has_license_photos', true);
+        \Illuminate\Support\Facades\Storage::disk('local')->assertExists($user->fresh()->driver->license_front_path);
+
+        // Re-applying keeps the photos already on file.
+        $this->postJson('/api/v1/driver/apply', $form)->assertSuccessful();
 
         // Pending drivers cannot go online.
         $this->postJson('/api/v1/driver/online', ['online' => true])->assertUnprocessable();

@@ -2,7 +2,7 @@
   "expo": {
     "name": "דרך",
     "slug": "derech",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "derech",
@@ -43,6 +43,14 @@
         }
       ],
       "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "הגישה לתמונות משמשת להעלאת צילום רישיון הנהיגה",
+          "cameraPermission": "המצלמה משמשת לצילום רישיון הנהיגה",
+          "microphonePermission": false
+        }
+      ],
       "expo-localization",
       [
         "expo-location",
