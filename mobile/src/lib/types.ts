@@ -2,7 +2,7 @@ export type LatLng = { lat: number; lng: number };
 export type Place = LatLng & { address?: string | null };
 
 export type RideStatus =
-  | 'searching' | 'accepted' | 'arrived' | 'in_progress'
+  | 'searching' | 'scheduled' | 'accepted' | 'arrived' | 'in_progress'
   | 'completed' | 'cancelled' | 'no_driver';
 
 export type User = {
@@ -28,6 +28,10 @@ export type DriverProfile = DriverPublic & {
   status: 'pending' | 'approved' | 'rejected' | 'suspended';
   is_online: boolean;
   admin_note: string | null;
+  /** Rides now within this many km; 0 = all rides. */
+  ride_radius_km: number;
+  ride_radius_is_default: boolean;
+  warnings_count: number;
 };
 
 export type Ride = {
@@ -39,6 +43,11 @@ export type Ride = {
   estimated_duration_s: number;
   estimated_fare: number;
   final_fare: number | null;
+  /** Price agreed from the chosen driver's offer, in agorot. */
+  agreed_fare: number | null;
+  scheduled_at: string | null;
+  bidding_ends_at: string | null;
+  arrive_by: string | null;
   currency: string;
   payment_method: 'cash' | 'card';
   driver?: DriverPublic | null;
@@ -46,4 +55,16 @@ export type Ride = {
   cancelled_by: string | null;
 };
 
-export type Quote = { distance_m: number; duration_s: number; fare: number; currency: string };
+export type Quote = { distance_m: number; duration_s: number; fare: number; currency: string; schedule_min_ahead_min?: number };
+
+/** A driver's price offer, as the passenger sees it. */
+export type Bid = {
+  id: number;
+  amount: number;
+  distance_m: number;
+  eta_s: number;
+  driver: DriverPublic;
+};
+
+/** A ride open for offers, as a driver sees it. */
+export type OpenRide = Ride & { my_bid: number | null; distance_m: number };

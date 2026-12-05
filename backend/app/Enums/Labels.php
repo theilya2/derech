@@ -26,6 +26,7 @@ final class Labels
 
     public const RIDE_STATUS = [
         'searching' => 'מחפש נהג',
+        'scheduled' => 'מתוכננת',
         'accepted' => 'נהג בדרך',
         'arrived' => 'נהג הגיע',
         'in_progress' => 'בנסיעה',
@@ -36,6 +37,7 @@ final class Labels
 
     public const RIDE_STATUS_COLOR = [
         'searching' => 'warning',
+        'scheduled' => 'info',
         'accepted' => 'info',
         'arrived' => 'info',
         'in_progress' => 'primary',

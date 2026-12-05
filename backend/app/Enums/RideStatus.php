@@ -5,6 +5,8 @@ namespace App\Enums;
 enum RideStatus: string
 {
     case Searching = 'searching';
+    // A booked future ride with its driver chosen; becomes Accepted shortly before the time.
+    case Scheduled = 'scheduled';
     case Accepted = 'accepted';
     case Arrived = 'arrived';
     case InProgress = 'in_progress';

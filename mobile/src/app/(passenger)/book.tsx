@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { RideMap } from '@/components/RideMap';
 import { SlideToConfirm } from '@/components/SlideToConfirm';
 import { T } from '@/components/T';
+import { WhenPicker } from '@/components/WhenPicker';
 import { api, ApiError } from '@/lib/api';
 import { km, minutes, shekels } from '@/lib/format';
 import { addressFor, useMyLocation } from '@/lib/location';
@@ -19,6 +20,7 @@ export default function Book() {
   const [pickupAddress, setPickupAddress] = useState<string | null>(null);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [payment, setPayment] = useState<'card' | 'cash'>('cash');
+  const [scheduledAt, setScheduledAt] = useState<Date | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,7 +35,7 @@ export default function Book() {
     setBusy(true);
     setError(null);
     try {
-      const res = await api.requestRide({ ...location, address: pickupAddress }, dropoff, payment);
+      const res = await api.requestRide({ ...location, address: pickupAddress }, dropoff, payment, scheduledAt?.toISOString());
       router.replace({ pathname: '/ride', params: { id: String(res.data.id) } });
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'אין חיבור לשרת');
@@ -73,7 +75,7 @@ export default function Book() {
           <View style={{ flex: 1, borderRadius: radius.m, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.card, padding: 14, gap: 8 }}>
             <T w="black" size={17}>מונית</T>
             <T w="black" size={28}>{quote ? shekels(quote.fare) : '…'}</T>
-            <T size={13} color={colors.muted}>מחיר משוער</T>
+            <T size={13} color={colors.muted}>משוער · הנהגים יציעו מחיר ותבחר</T>
           </View>
           <View accessibilityState={{ disabled: true }} style={{ flex: 1, borderRadius: radius.m, borderWidth: 1, borderStyle: 'dashed', borderColor: '#B9B5AD', padding: 14, gap: 8 }}>
             <T w="black" size={17} color={colors.muted}>רכב פרטי</T>
@@ -81,6 +83,8 @@ export default function Book() {
             <T size={13} color={colors.muted}>כשהחוק יאפשר</T>
           </View>
         </View>
+
+        <WhenPicker value={scheduledAt} onChange={setScheduledAt} minAheadMin={quote?.schedule_min_ahead_min ?? 390} />
 
         <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', backgroundColor: colors.soft, borderRadius: 20, padding: 4 }}>
           {(['cash', 'card'] as const).map((m) => (
@@ -92,7 +96,7 @@ export default function Book() {
         </View>
 
         {error && <T w="medium" color={colors.danger}>{error}</T>}
-        <SlideToConfirm label="החלק להזמנה" onConfirm={book} loading={busy} />
+        <SlideToConfirm label={scheduledAt ? 'החלק להזמנה מראש' : 'החלק להזמנה'} onConfirm={book} loading={busy} />
       </SafeAreaView>
     </View>
   );

@@ -39,6 +39,12 @@ class PlatformSettings extends Page
         $this->form->fill([
             'private_drivers_enabled' => (bool) Setting::get('private_drivers_enabled', false),
             'login_code_required' => (bool) Setting::get('login_code_required', true),
+            'bid_radius_km' => (float) Setting::get('bid_radius_km', config('rides.bid_radius_km')),
+            'bid_window_s' => (int) Setting::get('bid_window_s', config('rides.bid_window_s')),
+            'breach_cancel_after_min' => \App\Services\Rides\DriverBreach::cancelAfterMin(),
+            'breach_late_min' => \App\Services\Rides\DriverBreach::lateMin(),
+            'breach_warnings_to_suspend' => \App\Services\Rides\DriverBreach::warningsToSuspend(),
+            'schedule_lock_hours' => \App\Services\Rides\DriverBreach::scheduleLockHours(),
             'base' => $fare['base'] / 100,
             'per_km' => $fare['per_km'] / 100,
             'per_minute' => $fare['per_minute'] / 100,
@@ -55,6 +61,22 @@ class PlatformSettings extends Page
                     ->description('כשהקוד כבוי, כל מי שמקליד מספר טלפון נכנס מיד לחשבון של המספר הזה, בלי אימות. מתאים רק לבדיקות, עד שיחובר שירות SMS.')
                     ->schema([
                         Toggle::make('login_code_required')->label('לדרוש קוד אימות בכניסה'),
+                    ]),
+                Section::make('הצעות מחיר מנהגים')
+                    ->description('כל נהג בוחר באפליקציה אם לקבל את כל הנסיעות או רק ברדיוס שלו. הרדיוס כאן הוא ברירת המחדל לנהגים שעוד לא בחרו (0 = כל הנסיעות). הזמנה מראש נשלחת תמיד לכל הנהגים.')
+                    ->columns(2)
+                    ->schema([
+                        TextInput::make('bid_radius_km')->label('רדיוס ברירת מחדל (0 = ללא הגבלה)')->numeric()->minValue(0)->maxValue(500)->step(0.5)->suffix('ק"מ')->required(),
+                        TextInput::make('bid_window_s')->label('זמן להצעות בנסיעה מיידית')->numeric()->integer()->minValue(15)->maxValue(600)->suffix('שניות')->required(),
+                    ]),
+                Section::make('אזהרות והשעיה של נהגים')
+                    ->description('נהג שהנוסע בחר בהצעה שלו ומבטל מאוחר, או לא מסמן "הגעתי" בזמן, מקבל אזהרה. אחרי מספר אזהרות החשבון מושעה אוטומטית, ותופיע התראה. אישור מחדש של הנהג מאפס את האזהרות.')
+                    ->columns(2)
+                    ->schema([
+                        TextInput::make('breach_cancel_after_min')->label('ביטול נסיעה מיידית אחרי')->numeric()->integer()->minValue(0)->suffix('דקות')->required(),
+                        TextInput::make('breach_late_min')->label('לא סימן "הגעתי" אחרי')->numeric()->integer()->minValue(5)->suffix('דקות')->required(),
+                        TextInput::make('breach_warnings_to_suspend')->label('אזהרות עד השעיה')->numeric()->integer()->minValue(1)->maxValue(10)->required(),
+                        TextInput::make('schedule_lock_hours')->label('הזמנה מראש: הצעות וביטול עד')->numeric()->integer()->minValue(1)->maxValue(48)->suffix('שעות לפני')->required(),
                     ]),
                 Section::make('נהגים פרטיים')
                     ->description('היום הסעה בתשלום ברכב פרטי אסורה בישראל. להפעיל רק אחרי ש"חוק אובר" ייכנס לתוקף.')
@@ -91,6 +113,11 @@ class PlatformSettings extends Page
 
         Setting::put('private_drivers_enabled', (bool) $data['private_drivers_enabled']);
         Setting::put('login_code_required', (bool) $data['login_code_required']);
+        Setting::put('bid_radius_km', (float) $data['bid_radius_km']);
+        Setting::put('bid_window_s', (int) $data['bid_window_s']);
+        foreach (['breach_cancel_after_min', 'breach_late_min', 'breach_warnings_to_suspend', 'schedule_lock_hours'] as $key) {
+            Setting::put($key, (int) $data[$key]);
+        }
         Setting::put('fare', [
             'base' => (int) round($data['base'] * 100),
             'per_km' => (int) round($data['per_km'] * 100),

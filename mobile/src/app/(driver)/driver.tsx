@@ -1,30 +1,27 @@
 import * as Location from 'expo-location';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { T } from '@/components/T';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { km, minutes, shekels, distanceM } from '@/lib/format';
+import { km, minutes, shekels, when } from '@/lib/format';
 import { usePolling } from '@/lib/usePolling';
 import { usePrivateEvent } from '@/lib/realtime';
-import type { DriverProfile, LatLng, Ride } from '@/lib/types';
+import type { DriverProfile, LatLng, OpenRide, Ride } from '@/lib/types';
 import { colors, radius } from '@/theme';
 
 const DAILY_GOAL = 60000; // agorot; becomes a driver setting later
+const RADIUS_CHOICES = [0, 3, 5, 10, 20, 50];
 
 export default function DriverHome() {
   const { signOut } = useAuth();
   const [profile, setProfile] = useState<DriverProfile | null | undefined>(undefined);
   const [today, setToday] = useState(0);
-  const [offer, setOffer] = useState<Ride | null>(null);
-  const [expiresAt, setExpiresAt] = useState<number | null>(null);
-  const [now, setNow] = useState(Date.now());
   const [me, setMe] = useState<LatLng | null>(null);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const online = !!profile?.is_online;
@@ -74,27 +71,61 @@ export default function DriverHome() {
     };
   }, [online]);
 
-  // Offers: socket first, polling as a fallback.
-  usePrivateEvent<{ ride: Ride; expires_at: string }>(profile ? `drivers.${profile.id}` : null, 'ride.offered', (e) => {
-    setOffer(e.ride);
-    setExpiresAt(Date.parse(e.expires_at));
-  });
-  usePolling(async () => {
-    const res = await api.driverOffer();
-    setOffer(res.data);
-    setExpiresAt(res.expires_at ? Date.parse(res.expires_at) : null);
-  }, 4000, online && !offer);
-  usePolling(() => setNow(Date.now()), 500, !!offer);
+  // Rides open for price offers: socket nudges, polling as the source of truth.
+  const [openRides, setOpenRides] = useState<OpenRide[]>([]);
+  const [scheduled, setScheduled] = useState<Ride[]>([]);
+  const [draft, setDraft] = useState<Record<number, number>>({}); // ride id -> offer in agorot
+  const [sending, setSending] = useState<number | null>(null);
 
-  const secondsLeft = expiresAt ? Math.max(0, Math.ceil((expiresAt - now) / 1000)) : 0;
-  // Length of the offer window, for the countdown bar (the server decides it).
-  const [offerTotal, setOfferTotal] = useState(30);
-  useEffect(() => {
-    if (expiresAt) setOfferTotal(Math.max(1, Math.ceil((expiresAt - Date.now()) / 1000)));
-  }, [expiresAt]);
-  useEffect(() => {
-    if (offer && expiresAt && secondsLeft === 0) setOffer(null);
-  }, [offer, expiresAt, secondsLeft]);
+  const loadOpen = useCallback(async () => {
+    const res = await api.driverOpenRides();
+    if (res.assigned_ride_id) {
+      // The passenger picked this driver's offer.
+      router.replace({ pathname: '/driver-ride', params: { id: String(res.assigned_ride_id) } });
+      return;
+    }
+    setOpenRides(res.data);
+  }, []);
+  usePolling(loadOpen, 4000, online);
+  usePrivateEvent(profile ? `drivers.${profile.id}` : null, 'ride.bid_request', () => { loadOpen().catch(() => null); });
+  useFocusEffect(useCallback(() => {
+    api.driverScheduled().then((r) => setScheduled(r.data)).catch(() => null);
+  }, []));
+
+  const offerFor = (r: OpenRide) => draft[r.id] ?? r.my_bid ?? Math.round(r.estimated_fare / 100) * 100;
+  const nudge = (r: OpenRide, by: number) => setDraft((d) => ({ ...d, [r.id]: Math.max(500, offerFor(r) + by) }));
+
+  async function sendBid(r: OpenRide) {
+    setSending(r.id);
+    setError(null);
+    try {
+      await api.driverBid(r.id, offerFor(r));
+      await loadOpen();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'אין חיבור לשרת');
+    } finally {
+      setSending(null);
+    }
+  }
+
+  async function setRadius(km: number) {
+    try {
+      setProfile((await api.driverPreferences(km)).data);
+      loadOpen().catch(() => null);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'אין חיבור לשרת');
+    }
+  }
+
+  function cancelScheduled(r: Ride) {
+    Alert.alert('לבטל את הנסיעה המתוכננת?', 'ביטול פחות מ־6 שעות לפני הנסיעה נחשב אזהרה. 2 אזהרות משעות את החשבון.', [
+      { text: 'לא', style: 'cancel' },
+      { text: 'כן, לבטל', style: 'destructive', onPress: async () => {
+        await api.driverCancel(r.id).catch(() => null);
+        setScheduled((list) => list.filter((x) => x.id !== r.id));
+      } },
+    ]);
+  }
 
   async function toggleOnline() {
     setError(null);
@@ -103,28 +134,6 @@ export default function DriverHome() {
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'אין חיבור לשרת');
     }
-  }
-
-  async function accept() {
-    if (!offer) return;
-    setBusy(true);
-    try {
-      const r = (await api.driverAccept(offer.id)).data;
-      setOffer(null);
-      router.replace({ pathname: '/driver-ride', params: { id: String(r.id) } });
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'אין חיבור לשרת');
-      setOffer(null);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function skip() {
-    if (!offer) return;
-    const id = offer.id;
-    setOffer(null);
-    await api.driverDecline(id).catch(() => null);
   }
 
   if (profile === undefined) return <View style={{ flex: 1, backgroundColor: colors.night }} />;
@@ -147,7 +156,6 @@ export default function DriverHome() {
     );
   }
 
-  const pickupDist = offer && me ? distanceM(me, offer.pickup) : null;
   const pct = Math.min(1, today / DAILY_GOAL);
 
   return (
@@ -173,47 +181,88 @@ export default function DriverHome() {
 
       {error && <T w="medium" color="#FF8A80" style={{ paddingHorizontal: 20, paddingTop: 12 }}>{error}</T>}
 
-      {offer ? (
-        <>
-          <View style={{ paddingHorizontal: 24, paddingTop: 32 }}>
-            <T w="medium" size={16} color={colors.nightMuted}>נסיעה חדשה · {offer.payment_method === 'card' ? 'כרטיס' : 'מזומן'}</T>
-            <T w="black" size={76} color="#FFFFFF" style={{ lineHeight: 82 }}>{shekels(offer.estimated_fare)}</T>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
+        {profile.warnings_count > 0 && (
+          <View style={{ backgroundColor: '#3A1F1F', borderRadius: radius.m, padding: 12 }}>
+            <T w="bold" size={14} color="#FF8A80">יש לך {profile.warnings_count} אזהרות. בעוד אזהרה החשבון יושעה.</T>
           </View>
-          <View style={{ flexDirection: 'row', gap: 10, marginHorizontal: 16, marginTop: 20 }}>
-            <View style={{ flex: 1, backgroundColor: colors.nightCard, borderRadius: radius.m, padding: 16 }}>
-              <T size={13} color={colors.nightMuted}>עד האיסוף</T>
-              <T w="black" size={24} color="#FFFFFF">{pickupDist != null ? km(pickupDist) : '—'}</T>
-            </View>
-            <View style={{ flex: 1, backgroundColor: colors.nightCard, borderRadius: radius.m, padding: 16 }}>
-              <T size={13} color={colors.nightMuted}>הנסיעה</T>
-              <T w="black" size={24} color="#FFFFFF">{minutes(offer.estimated_duration_s)}</T>
-              <T size={13} color={colors.nightMuted}>{km(offer.estimated_distance_m)}</T>
-            </View>
-          </View>
-          <View style={{ marginHorizontal: 16, marginTop: 10, backgroundColor: colors.nightCard, borderRadius: radius.m, padding: 16, gap: 12 }}>
-            <T w="bold" size={17} color="#FFFFFF">● {offer.pickup.address ?? 'נקודת איסוף'}</T>
-            <T w="bold" size={17} color="#FFFFFF">■ {offer.dropoff.address ?? 'יעד'}</T>
-          </View>
-          <View style={{ marginTop: 'auto', padding: 16, gap: 10 }}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`קבל נסיעה, נשארו ${secondsLeft} שניות`} onPress={accept} disabled={busy}
-              style={{ height: 120, borderRadius: radius.l, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
-              <T w="black" size={26}>קבל נסיעה</T>
-              <View style={{ width: 200, height: 6, borderRadius: 3, backgroundColor: 'rgba(18,18,18,0.2)', overflow: 'hidden' }}>
-                <View style={{ width: `${Math.min(100, (secondsLeft / offerTotal) * 100)}%`, height: 6, backgroundColor: colors.ink }} />
-              </View>
-              <T w="bold" size={14}>{secondsLeft} שניות</T>
-            </Pressable>
-            <Button title="דלג" variant="nightGhost" onPress={skip} height={52} />
-          </View>
-        </>
-      ) : (
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 8 }}>
-          <T w="black" size={28} color="#FFFFFF" style={{ textAlign: 'center' }}>{online ? 'מחכים לנסיעה…' : 'אתה לא מחובר'}</T>
-          <T size={16} color={colors.nightMuted} style={{ textAlign: 'center' }}>
-            {online ? 'נסיעה חדשה תופיע כאן עם ספירה לאחור.' : 'לחץ על "לא מחובר" כדי להתחיל לקבל נסיעות.'}
-          </T>
+        )}
+
+        <View style={{ gap: 6 }}>
+          <T size={13} color={colors.nightMuted}>אילו נסיעות להציג לי</T>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            {RADIUS_CHOICES.map((km) => {
+              const on = profile.ride_radius_km === km;
+              return (
+                <Pressable key={km} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setRadius(km)}
+                  style={{ height: 40, paddingHorizontal: 16, borderRadius: 20, justifyContent: 'center', backgroundColor: on ? colors.lime : colors.nightCard }}>
+                  <T w="bold" size={14} color={on ? colors.ink : '#FFFFFF'}>{km === 0 ? 'כל הנסיעות' : `עד ${km} ק״מ`}</T>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
         </View>
-      )}
+
+        {!online ? (
+          <View style={{ alignItems: 'center', paddingVertical: 40, gap: 8 }}>
+            <T w="black" size={28} color="#FFFFFF" style={{ textAlign: 'center' }}>אתה לא מחובר</T>
+            <T size={16} color={colors.nightMuted} style={{ textAlign: 'center' }}>לחץ על "לא מחובר" כדי לראות נסיעות ולהציע מחיר.</T>
+          </View>
+        ) : openRides.length === 0 ? (
+          <View style={{ alignItems: 'center', paddingVertical: 40, gap: 8 }}>
+            <T w="black" size={28} color="#FFFFFF" style={{ textAlign: 'center' }}>מחכים לנסיעות…</T>
+            <T size={16} color={colors.nightMuted} style={{ textAlign: 'center' }}>כשנוסע יזמין, הנסיעה תופיע כאן ותוכל להציע מחיר.</T>
+          </View>
+        ) : (
+          openRides.map((r) => {
+            const sent = r.my_bid != null && (draft[r.id] == null || draft[r.id] === r.my_bid);
+            return (
+              <View key={r.id} style={{ backgroundColor: colors.nightCard, borderRadius: radius.l, padding: 16, gap: 10 }}>
+                <T w="medium" size={14} color={colors.nightMuted}>
+                  {r.scheduled_at ? `הזמנה מראש · ${when(r.scheduled_at)}` : `עכשיו · ${km(r.distance_m)} ממך`} · {r.payment_method === 'card' ? 'כרטיס' : 'מזומן'}
+                </T>
+                <T w="bold" size={17} color="#FFFFFF">● {r.pickup.address ?? 'נקודת איסוף'}</T>
+                <T w="bold" size={17} color="#FFFFFF">■ {r.dropoff.address ?? 'יעד'}</T>
+                <T size={14} color={colors.nightMuted}>{km(r.estimated_distance_m)} · {minutes(r.estimated_duration_s)} · מחיר משוער {shekels(r.estimated_fare)}</T>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <Pressable accessibilityRole="button" accessibilityLabel="פחות 5 שקלים" onPress={() => nudge(r, -500)}
+                    style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: colors.nightLine, alignItems: 'center', justifyContent: 'center' }}>
+                    <T w="black" size={22} color="#FFFFFF">−</T>
+                  </Pressable>
+                  <T w="black" size={34} color="#FFFFFF" style={{ flex: 1, textAlign: 'center' }}>{shekels(offerFor(r))}</T>
+                  <Pressable accessibilityRole="button" accessibilityLabel="עוד 5 שקלים" onPress={() => nudge(r, 500)}
+                    style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: colors.nightLine, alignItems: 'center', justifyContent: 'center' }}>
+                    <T w="black" size={22} color="#FFFFFF">+</T>
+                  </Pressable>
+                </View>
+                <Button
+                  title={sent ? `ההצעה נשלחה (${shekels(r.my_bid)}) · מחכים לנוסע` : r.my_bid != null ? 'עדכן הצעה' : 'שלח הצעה'}
+                  variant={sent ? 'nightGhost' : 'lime'}
+                  height={56}
+                  loading={sending === r.id}
+                  disabled={sent}
+                  onPress={() => sendBid(r)}
+                />
+              </View>
+            );
+          })
+        )}
+
+        {scheduled.length > 0 && (
+          <View style={{ gap: 8, marginTop: 8 }}>
+            <T w="bold" size={16} color="#FFFFFF">נסיעות מתוכננות שלי</T>
+            {scheduled.map((r) => (
+              <View key={r.id} style={{ backgroundColor: colors.nightCard, borderRadius: radius.m, padding: 14, gap: 6 }}>
+                <T w="bold" size={16} color={colors.lime}>{r.scheduled_at ? when(r.scheduled_at) : ''} · {shekels(r.agreed_fare)}</T>
+                <T size={14} color="#FFFFFF">● {r.pickup.address ?? 'נקודת איסוף'}</T>
+                <T size={14} color="#FFFFFF">■ {r.dropoff.address ?? 'יעד'}</T>
+                <T size={13} color={colors.nightMuted}>הנסיעה תעבור למסך הנסיעה חצי שעה לפני הזמן.</T>
+                <Button title="ביטול" variant="nightGhost" height={44} onPress={() => cancelScheduled(r)} />
+              </View>
+            ))}
+          </View>
+        )}
+      </ScrollView>
     </SafeAreaView>
   );
 }

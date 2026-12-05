@@ -31,6 +31,8 @@ class Driver extends Model
             'license_issued_at' => 'date',
             'insurance_expires_at' => 'date',
             'location_updated_at' => 'datetime',
+            'warnings_count' => 'integer',
+            'ride_radius_km' => 'float',
             'approved_at' => 'datetime',
         ];
     }
@@ -47,7 +49,7 @@ class Driver extends Model
 
     public function activeRide(): ?Ride
     {
-        return $this->rides()->whereIn('status', Ride::ACTIVE_STATUSES)->latest('id')->first();
+        return $this->rides()->activeNow()->latest('id')->first();
     }
 
     public function isApproved(): bool

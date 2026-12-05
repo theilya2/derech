@@ -2,6 +2,9 @@
 
 return [
     'otp_sent' => 'We sent you a verification code by SMS',
+    'bid_closed' => 'This ride is no longer open for offers',
+    'bid_gone' => 'That offer is no longer available, pick another one',
+    'schedule_too_soon' => 'Book ahead at least :hours and a half hours. For a sooner ride, book now.',
     'otp_invalid' => 'The code is wrong or has expired',
     'phone_invalid' => 'The phone number is not valid',
     'account_blocked' => 'This account is blocked. Please contact support',
