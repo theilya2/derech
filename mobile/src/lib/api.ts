@@ -53,8 +53,8 @@ type One<T> = { data: T };
 type Maybe<T> = { data: T | null };
 
 export const api = {
-  requestCode: (phone: string) => request<{ phone: string }>('POST', '/auth/code', { phone }),
-  verifyCode: (phone: string, code: string, name?: string) =>
+  requestCode: (phone: string) => request<{ phone: string; code_required?: boolean }>('POST', '/auth/code', { phone }),
+  verifyCode: (phone: string, code: string | undefined, name?: string) =>
     request<{ token: string; user: User; is_new: boolean }>('POST', '/auth/verify', { phone, code, name, device_name: 'mobile' }),
   me: () => request<One<User>>('GET', '/me'),
   updateMe: (data: Partial<Pick<User, 'name'>> & { fcm_token?: string }) => request<One<User>>('PATCH', '/me', data),

@@ -30,7 +30,14 @@ export default function Login() {
     setBusy(true);
     setError(null);
     try {
-      await api.requestCode(phone);
+      const res = await api.requestCode(phone);
+      if (res.code_required === false) {
+        // Codes are switched off in the admin settings: sign straight in.
+        const v = await api.verifyCode(phone, undefined);
+        await signIn(v.token, v.user);
+        router.replace('/');
+        return;
+      }
       setStep('code');
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'אין חיבור לשרת');
