@@ -38,6 +38,18 @@
         "EXPO_PUBLIC_APP_VARIANT": "driver"
       },
       "channel": "driver"
+    },
+    "passenger-emulator": {
+      "extends": "passenger-test",
+      "env": {
+        "ORG_GRADLE_PROJECT_reactNativeArchitectures": "arm64-v8a,x86_64"
+      }
+    },
+    "driver-emulator": {
+      "extends": "driver-test",
+      "env": {
+        "ORG_GRADLE_PROJECT_reactNativeArchitectures": "arm64-v8a,x86_64"
+      }
     }
   }
 }
