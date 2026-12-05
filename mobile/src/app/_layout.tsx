@@ -9,8 +9,10 @@ import { useEffect } from 'react';
 import { I18nManager } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { UpdatingScreen } from '@/components/UpdatingScreen';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { APP_VARIANT } from '@/lib/config';
+import { useAppUpdate } from '@/lib/useAppUpdate';
 import { colors } from '@/theme';
 
 // Hebrew first: lay everything out right to left.
@@ -22,14 +24,18 @@ SplashScreen.preventAutoHideAsync();
 function Root() {
   const { ready } = useAuth();
   const [fontsLoaded] = useFonts({ Heebo_400Regular, Heebo_500Medium, Heebo_700Bold, Heebo_800ExtraBold });
-
-  useEffect(() => {
-    if (ready && fontsLoaded) SplashScreen.hideAsync();
-  }, [ready, fontsLoaded]);
-
-  if (!ready || !fontsLoaded) return null;
-
+  const update = useAppUpdate();
   const dark = APP_VARIANT === 'driver';
+
+  // Keep the splash up during the quick check; show the update screen only when downloading.
+  const showUpdating = update === 'downloading' && fontsLoaded;
+  useEffect(() => {
+    if (fontsLoaded && ((ready && update === 'done') || showUpdating)) SplashScreen.hideAsync();
+  }, [ready, fontsLoaded, update, showUpdating]);
+
+  if (showUpdating) return <UpdatingScreen dark={dark} />;
+  if (!ready || !fontsLoaded || update !== 'done') return null;
+
   return (
     <>
       <StatusBar style={dark ? 'light' : 'dark'} />
