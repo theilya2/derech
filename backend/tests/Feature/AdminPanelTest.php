@@ -44,6 +44,18 @@ class AdminPanelTest extends TestCase
         $this->get('/admin/drivers')->assertSee('ממתין לאישור');
     }
 
+    public function test_driver_page_shows_license_photos(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $path = \Illuminate\Http\UploadedFile::fake()->image('f.jpg')->store('driver-licenses/1', 'local');
+        $driver = Driver::factory()->pending()->create(['license_front_path' => $path]);
+
+        $this->actingAs($this->admin)->get("/admin/drivers/{$driver->id}/edit")
+            ->assertOk()
+            ->assertSee('צילומי רישיון נהיגה')
+            ->assertSee('לא הועלה'); // the back side is missing
+    }
+
     public function test_admin_approves_and_suspends_a_driver(): void
     {
         $driver = Driver::factory()->pending()->create();

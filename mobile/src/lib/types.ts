@@ -30,6 +30,7 @@ export type DriverProfile = DriverPublic & {
   status: 'pending' | 'approved' | 'rejected' | 'suspended';
   is_online: boolean;
   admin_note: string | null;
+  has_license_photos?: boolean;
   /** Rides now within this many km; 0 = all rides. */
   ride_radius_km: number;
   ride_radius_is_default: boolean;

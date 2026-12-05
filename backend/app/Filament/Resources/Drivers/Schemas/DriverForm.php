@@ -7,6 +7,7 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\ImageEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
@@ -29,6 +30,12 @@ class DriverForm
                     TextInput::make('taxi_license_number')->label('רישיון מונית'),
                     DatePicker::make('insurance_expires_at')->label('ביטוח בתוקף עד')->native(false)->displayFormat('d/m/Y'),
                 ]),
+                Section::make('צילומי רישיון נהיגה')->columns(2)->schema([
+                    ImageEntry::make('license_front_path')->label('צד קדמי')->disk('local')->visibility('private')
+                        ->imageHeight(220)->placeholder('לא הועלה')->openUrlInNewTab(),
+                    ImageEntry::make('license_back_path')->label('צד אחורי')->disk('local')->visibility('private')
+                        ->imageHeight(220)->placeholder('לא הועלה')->openUrlInNewTab(),
+                ])->columnSpanFull(),
                 Section::make('רכב')->schema([
                     TextInput::make('vehicle_make')->label('יצרן'),
                     TextInput::make('vehicle_model')->label('דגם'),

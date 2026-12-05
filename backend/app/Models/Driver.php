@@ -17,7 +17,7 @@ class Driver extends Model
     protected $fillable = [
         'user_id', 'type', 'status', 'id_number', 'license_number', 'license_issued_at',
         'taxi_license_number', 'vehicle_make', 'vehicle_model', 'vehicle_color', 'vehicle_year',
-        'plate_number', 'insurance_expires_at', 'admin_note',
+        'plate_number', 'insurance_expires_at', 'admin_note', 'license_front_path', 'license_back_path',
     ];
 
     protected function casts(): array
