@@ -4,25 +4,32 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View,
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
+import { DateWheel } from '@/components/DateWheel';
 import { T } from '@/components/T';
 import { api, ApiError } from '@/lib/api';
 import { colors, fonts, radius } from '@/theme';
 
-type Field = { key: string; label: string; placeholder?: string; keyboard?: KeyboardTypeOptions; taxiOnly?: boolean };
+type Field = {
+  key: string; label: string; placeholder?: string; keyboard?: KeyboardTypeOptions; taxiOnly?: boolean;
+  /** Picked from wheels instead of typed: years offered relative to this year. */
+  date?: { from: number; to: number; yearOnly?: boolean };
+};
 
 const FIELDS: Field[] = [
   { key: 'name', label: 'שם מלא' },
   { key: 'id_number', label: 'תעודת זהות', keyboard: 'number-pad' },
   { key: 'license_number', label: 'מספר רישיון נהיגה', keyboard: 'number-pad' },
-  { key: 'license_issued_at', label: 'תאריך הוצאת רישיון', placeholder: 'YYYY-MM-DD' },
+  { key: 'license_issued_at', label: 'תאריך הוצאת רישיון', date: { from: -70, to: 0 } },
   { key: 'taxi_license_number', label: 'מספר רישיון מונית', keyboard: 'number-pad', taxiOnly: true },
   { key: 'vehicle_make', label: 'יצרן הרכב', placeholder: 'סקודה' },
   { key: 'vehicle_model', label: 'דגם', placeholder: 'אוקטביה' },
   { key: 'vehicle_color', label: 'צבע', placeholder: 'לבן' },
-  { key: 'vehicle_year', label: 'שנת ייצור', keyboard: 'number-pad' },
+  { key: 'vehicle_year', label: 'שנת ייצור', date: { from: -36, to: 1, yearOnly: true } },
   { key: 'plate_number', label: 'מספר רכב', placeholder: '12-345-67' },
-  { key: 'insurance_expires_at', label: 'הביטוח בתוקף עד', placeholder: 'YYYY-MM-DD' },
+  { key: 'insurance_expires_at', label: 'הביטוח בתוקף עד', date: { from: 0, to: 3 } },
 ];
+
+const THIS_YEAR = new Date().getFullYear();
 
 export default function Apply() {
   const [type, setType] = useState<'taxi' | 'private'>('taxi');
@@ -66,7 +73,19 @@ export default function Apply() {
             <T size={14} color={colors.nightMuted}>נהגים פרטיים יוכלו לקבל נסיעות רק אחרי שהחוק יאפשר זאת. אפשר להירשם כבר עכשיו.</T>
           )}
 
-          {FIELDS.filter((f) => !f.taxiOnly || type === 'taxi').map((f) => (
+          {FIELDS.filter((f) => !f.taxiOnly || type === 'taxi').map((f) => f.date ? (
+            <View key={f.key} style={{ gap: 6 }}>
+              <DateWheel
+                label={f.label}
+                value={values[f.key]}
+                onChange={(v) => setValues((s) => ({ ...s, [f.key]: v }))}
+                fromYear={THIS_YEAR + f.date.from}
+                toYear={THIS_YEAR + f.date.to}
+                yearOnly={f.date.yearOnly}
+              />
+              {errors[f.key]?.[0] && <T size={13} color="#FF8A80">{errors[f.key][0]}</T>}
+            </View>
+          ) : (
             <View key={f.key} style={{ gap: 6 }}>
               <T w="medium" size={14} color={colors.nightMuted}>{f.label}</T>
               <TextInput

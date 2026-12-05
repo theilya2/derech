@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { router } from 'expo-router';
 
 import { api, loadToken, saveToken } from './api';
 import { resetRealtime } from './realtime';
@@ -52,6 +53,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await saveToken(null);
       resetRealtime();
       setUser(null);
+      // Screens don't react to the user going away on their own: go back to login.
+      router.replace('/login');
     },
   }), [ready, user, refresh]);
 
