@@ -41,3 +41,9 @@ export function when(iso: string | Date): string {
 export function payLabel(m: string): string {
   return m === 'bit' ? 'ביט' : m === 'card' ? 'כרטיס' : 'מזומן';
 }
+
+/** "+972501234567" -> "050-1234567", the way Israelis type it into Bit. */
+export function localPhone(p: string): string {
+  const m = p.replace(/\D/g, '').match(/^(?:972)?0?(5\d)(\d{7})$/);
+  return m ? `0${m[1]}-${m[2]}` : p;
+}

@@ -63,7 +63,7 @@ export default function DriverRide() {
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.night, padding: 20, gap: 10 }}>
         <T w="medium" size={16} color={colors.nightMuted} style={{ marginTop: 40 }}>הנסיעה הסתיימה</T>
         <T w="black" size={76} color="#FFFFFF" style={{ lineHeight: 82 }}>{shekels(ride.final_fare)}</T>
-        <T size={16} color={colors.nightMuted}>{ride.payment_method === 'bit' ? 'הנוסע משלם לך בביט, למספר הטלפון שלך' : ride.payment_method === 'card' ? 'ישולם בכרטיס' : 'לגבות במזומן'}</T>
+        <T size={16} color={colors.nightMuted}>{ride.payment_method === 'bit' ? 'הנוסע משלם לך בביט, למספר שאיתו נרשמת' : ride.payment_method === 'card' ? 'ישולם בכרטיס' : 'לגבות במזומן'}</T>
         <T w="bold" size={18} color="#FFFFFF" style={{ marginTop: 24 }}>איך היה הנוסע?</T>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {[1, 2, 3, 4, 5].map((n) => (
