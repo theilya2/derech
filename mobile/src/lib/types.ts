@@ -8,8 +8,7 @@ export type RideStatus =
 export type User = {
   id: number;
   name: string | null;
-  phone: string | null;
-  email: string | null;
+  phone: string;
   role: 'passenger' | 'driver' | 'admin';
   rating: number | null;
   is_driver: boolean;
@@ -43,7 +42,7 @@ export type Ride = {
   currency: string;
   payment_method: 'cash' | 'card';
   driver?: DriverPublic | null;
-  passenger?: { name: string | null; phone: string | null; rating: number | null };
+  passenger?: { name: string | null; phone: string; rating: number | null };
   cancelled_by: string | null;
 };
 

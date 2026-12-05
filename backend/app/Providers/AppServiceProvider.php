@@ -32,7 +32,7 @@ class AppServiceProvider extends ServiceProvider
     {
         RateLimiter::for('otp', fn (Request $request) => [
             Limit::perMinute(5)->by($request->ip()),
-            Limit::perHour(10)->by((string) ($request->input('email') ?: $request->input('phone'))),
+            Limit::perHour(10)->by((string) $request->input('phone')),
         ]);
     }
 }
