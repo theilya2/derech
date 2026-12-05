@@ -175,8 +175,8 @@ class RideService
         // An agreed price (from the driver's offer) is what the passenger pays.
         $ride->final_fare = $ride->agreed_fare ?? $this->fares->calculate($ride->estimated_distance_m, $durationS);
 
-        // Cash is handed to the driver at the end of the ride.
-        if ($ride->payment_method === PaymentMethod::Cash) {
+        // Cash or Bit go straight to the driver at the end of the ride.
+        if (in_array($ride->payment_method, [PaymentMethod::Cash, PaymentMethod::Bit], true)) {
             $ride->payment_status = 'paid';
         }
     }

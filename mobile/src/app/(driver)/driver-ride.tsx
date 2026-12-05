@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { T } from '@/components/T';
 import { api, ApiError } from '@/lib/api';
-import { shekels } from '@/lib/format';
+import { payLabel, shekels } from '@/lib/format';
 import { usePolling } from '@/lib/usePolling';
 import type { Ride } from '@/lib/types';
 import { colors, radius } from '@/theme';
@@ -63,7 +63,7 @@ export default function DriverRide() {
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.night, padding: 20, gap: 10 }}>
         <T w="medium" size={16} color={colors.nightMuted} style={{ marginTop: 40 }}>הנסיעה הסתיימה</T>
         <T w="black" size={76} color="#FFFFFF" style={{ lineHeight: 82 }}>{shekels(ride.final_fare)}</T>
-        <T size={16} color={colors.nightMuted}>{ride.payment_method === 'card' ? 'ישולם בכרטיס' : 'לגבות במזומן'}</T>
+        <T size={16} color={colors.nightMuted}>{ride.payment_method === 'bit' ? 'הנוסע משלם לך בביט, למספר הטלפון שלך' : ride.payment_method === 'card' ? 'ישולם בכרטיס' : 'לגבות במזומן'}</T>
         <T w="bold" size={18} color="#FFFFFF" style={{ marginTop: 24 }}>איך היה הנוסע?</T>
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {[1, 2, 3, 4, 5].map((n) => (
@@ -89,7 +89,7 @@ export default function DriverRide() {
       <View style={{ marginHorizontal: 16, marginTop: 20, backgroundColor: colors.nightCard, borderRadius: radius.m, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1 }}>
           <T w="bold" size={18} color="#FFFFFF">{ride.passenger?.name ?? 'נוסע'}</T>
-          <T size={14} color={colors.nightMuted}>{shekels(ride.estimated_fare)} · {ride.payment_method === 'card' ? 'כרטיס' : 'מזומן'}</T>
+          <T size={14} color={colors.nightMuted}>{shekels(ride.agreed_fare ?? ride.estimated_fare)} · {payLabel(ride.payment_method)}</T>
         </View>
         {ride.passenger?.phone && (
           <Pressable accessibilityRole="button" accessibilityLabel="התקשר לנוסע" onPress={() => Linking.openURL(`tel:${ride.passenger!.phone}`)}

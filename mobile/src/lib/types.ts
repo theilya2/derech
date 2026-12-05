@@ -1,3 +1,5 @@
+export type PaymentMethod = 'cash' | 'bit' | 'card';
+
 export type LatLng = { lat: number; lng: number };
 export type Place = LatLng & { address?: string | null };
 
@@ -50,7 +52,7 @@ export type Ride = {
   bidding_ends_at: string | null;
   arrive_by: string | null;
   currency: string;
-  payment_method: 'cash' | 'card';
+  payment_method: PaymentMethod;
   driver?: DriverPublic | null;
   passenger?: { name: string | null; phone: string; rating: number | null };
   cancelled_by: string | null;

@@ -263,6 +263,27 @@ class BiddingTest extends TestCase
         $this->postJson("/api/v1/rides/{$booked2}/cancel")->assertOk();
     }
 
+    public function test_bit_payment_and_no_card(): void
+    {
+        $passenger = User::factory()->create();
+        Sanctum::actingAs($passenger);
+        $this->postJson('/api/v1/rides', $this->trip + ['payment_method' => 'card'])->assertUnprocessable();
+
+        $d = Driver::factory()->onlineAt(32.0760, 34.7750)->create();
+        $rideId = $this->book($passenger, ['payment_method' => 'bit']);
+        Sanctum::actingAs($d->user);
+        $bid = $this->postJson("/api/v1/driver/rides/{$rideId}/bid", ['amount' => 4500])->json('data.id');
+        Sanctum::actingAs($passenger);
+        $this->postJson("/api/v1/rides/{$rideId}/bids/{$bid}/accept")->assertJsonPath('data.payment_method', 'bit');
+        Sanctum::actingAs($d->user);
+        foreach (['arrived', 'in_progress', 'completed'] as $status) {
+            $this->postJson("/api/v1/driver/rides/{$rideId}/status", ['status' => $status])->assertOk();
+        }
+        $ride = Ride::find($rideId);
+        $this->assertSame(4500, $ride->final_fare);
+        $this->assertSame('paid', $ride->payment_status);
+    }
+
     /** @return array{0:int, 1:Driver} */
     private function chosenRide(?Driver $d = null): array
     {
