@@ -12,7 +12,9 @@ use App\Http\Resources\DriverProfileResource;
 use App\Http\Resources\RideResource;
 use App\Models\Driver;
 use App\Models\Ride;
+use App\Services\Bidding\Bidding;
 use App\Services\Dispatch\Dispatcher;
+use App\Services\Rides\DriverBreach;
 use App\Services\Rides\RideService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,6 +28,8 @@ class DriverController extends Controller
     public function __construct(
         private Dispatcher $dispatcher,
         private RideService $rides,
+        private Bidding $bidding,
+        private DriverBreach $breach,
     ) {}
 
     /** Sign up as a driver (or update a pending/rejected application). */
@@ -71,6 +75,16 @@ class DriverController extends Controller
     public function me(Request $request): DriverProfileResource
     {
         return new DriverProfileResource($this->driver($request)->load('user'));
+    }
+
+    /** Which rides the driver wants: all (0) or within a radius in km. */
+    public function preferences(Request $request): DriverProfileResource
+    {
+        $driver = $this->driver($request);
+        $data = $request->validate(['ride_radius_km' => ['required', 'numeric', 'min:0', 'max:500']]);
+        $driver->forceFill(['ride_radius_km' => $data['ride_radius_km']])->save();
+
+        return new DriverProfileResource($driver->load('user'));
     }
 
     public function setOnline(Request $request): DriverProfileResource
@@ -121,6 +135,42 @@ class DriverController extends Controller
         ]);
     }
 
+    /**
+     * Nearby rides waiting for price offers, with this driver's own offer if any.
+     * Also says when one of the driver's offers was picked (assigned_ride_id).
+     */
+    public function openRides(Request $request): JsonResponse
+    {
+        $driver = $this->driver($request);
+        $assigned = $driver->activeRide();
+
+        $rides = $this->bidding->openRidesFor($driver)->map(fn (Ride $r) => (new RideResource($r))->resolve() + [
+            'my_bid' => $r->bids->first()?->amount,
+            'distance_m' => (int) round((new \App\Services\Geo\Point($driver->lat, $driver->lng))->distanceTo(new \App\Services\Geo\Point($r->pickup_lat, $r->pickup_lng))),
+        ]);
+
+        return response()->json([
+            'data' => $rides->values(),
+            'assigned_ride_id' => $assigned?->id,
+        ]);
+    }
+
+    public function bid(Request $request, Ride $ride): JsonResponse
+    {
+        $data = $request->validate(['amount' => ['required', 'integer', 'min:500', 'max:500000']]);
+        $bid = $this->bidding->bid($ride, $this->driver($request), $data['amount']);
+
+        return response()->json(['data' => ['id' => $bid->id, 'amount' => $bid->amount]]);
+    }
+
+    /** Booked future rides this driver was chosen for. */
+    public function scheduled(Request $request): AnonymousResourceCollection
+    {
+        return RideResource::collection(
+            $this->driver($request)->rides()->where('status', RideStatus::Scheduled->value)->with('passenger')->orderBy('scheduled_at')->get()
+        );
+    }
+
     public function accept(Request $request, Ride $ride): RideResource
     {
         $driver = $this->driver($request);
@@ -161,7 +211,16 @@ class DriverController extends Controller
         $this->authorizeDriver($request, $ride);
         $request->validate(['reason' => ['nullable', 'string', 'max:255']]);
 
-        return new RideResource($this->rides->cancel($ride, 'driver', $request->input('reason')));
+        // Cancelling late, after the passenger picked this driver, earns a warning.
+        $breach = $this->breach->cancelIsBreach($ride);
+        $ride = $this->rides->cancel($ride, 'driver', $request->input('reason'));
+        if ($breach) {
+            $this->breach->warn($ride->load('driver.user'), $ride->scheduled_at
+                ? 'ביטל הזמנה מראש פחות מ־'.DriverBreach::scheduleLockHours().' שעות לפני הזמן'
+                : 'ביטל נסיעה יותר מ־'.DriverBreach::cancelAfterMin().' דקות אחרי שהנוסע בחר בו');
+        }
+
+        return new RideResource($ride);
     }
 
     public function rate(Request $request, Ride $ride): JsonResponse

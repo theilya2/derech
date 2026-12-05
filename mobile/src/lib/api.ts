@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 
 import { API_URL } from './config';
-import type { DriverProfile, Place, Quote, Ride, User } from './types';
+import type { Bid, DriverProfile, OpenRide, Place, Quote, Ride, User } from './types';
 
 const TOKEN_KEY = 'derech.token';
 
@@ -62,8 +62,11 @@ export const api = {
 
   // Passenger
   estimate: (pickup: Place, dropoff: Place) => request<Quote>('POST', '/rides/estimate', { pickup, dropoff }),
-  requestRide: (pickup: Place, dropoff: Place, payment_method: 'cash' | 'card' = 'cash') =>
-    request<One<Ride>>('POST', '/rides', { pickup, dropoff, payment_method }),
+  requestRide: (pickup: Place, dropoff: Place, payment_method: 'cash' | 'card' = 'cash', scheduled_at?: string | null) =>
+    request<One<Ride>>('POST', '/rides', { pickup, dropoff, payment_method, scheduled_at: scheduled_at ?? undefined }),
+  upcomingRides: () => request<{ data: Ride[] }>('GET', '/rides/upcoming'),
+  rideBids: (id: number) => request<{ data: Bid[]; bidding_ends_at: string | null }>('GET', `/rides/${id}/bids`),
+  chooseBid: (rideId: number, bidId: number) => request<One<Ride>>('POST', `/rides/${rideId}/bids/${bidId}/accept`),
   currentRide: () => request<Maybe<Ride>>('GET', '/rides/current'),
   ride: (id: number) => request<One<Ride>>('GET', `/rides/${id}`),
   cancelRide: (id: number, reason?: string) => request<One<Ride>>('POST', `/rides/${id}/cancel`, { reason }),
@@ -75,6 +78,10 @@ export const api = {
   driverOnline: (online: boolean) => request<One<DriverProfile>>('POST', '/driver/online', { online }),
   driverLocation: (lat: number, lng: number, heading?: number | null) =>
     request('POST', '/driver/location', { lat, lng, heading: heading == null || heading < 0 ? null : Math.round(heading) % 360 }),
+  driverOpenRides: () => request<{ data: OpenRide[]; assigned_ride_id: number | null }>('GET', '/driver/open-rides'),
+  driverBid: (rideId: number, amount: number) => request<One<{ id: number; amount: number }>>('POST', `/driver/rides/${rideId}/bid`, { amount }),
+  driverScheduled: () => request<{ data: Ride[] }>('GET', '/driver/rides/scheduled'),
+  driverPreferences: (ride_radius_km: number) => request<One<DriverProfile>>('POST', '/driver/preferences', { ride_radius_km }),
   driverOffer: () => request<Maybe<Ride> & { expires_at: string | null }>('GET', '/driver/offer'),
   driverAccept: (id: number) => request<One<Ride>>('POST', `/driver/rides/${id}/accept`),
   driverDecline: (id: number) => request('POST', `/driver/rides/${id}/decline`),

@@ -32,6 +32,8 @@ class DriversTable
                     ->badge()
                     ->color(fn ($state) => Labels::DRIVER_STATUS_COLOR[Labels::value($state)] ?? 'gray'),
                 IconColumn::make('is_online')->label('מחובר')->boolean(),
+                TextColumn::make('warnings_count')->label('אזהרות')->badge()
+                    ->color(fn (int $state) => $state > 0 ? 'danger' : 'gray')->sortable(),
                 TextColumn::make('plate_number')->label('מספר רכב')->searchable(),
                 TextColumn::make('vehicle_model')->label('רכב')
                     ->formatStateUsing(fn ($state, Driver $record) => trim("{$record->vehicle_make} {$record->vehicle_model}"))
@@ -57,7 +59,7 @@ class DriversTable
                     ->modalHeading('לאשר את הנהג?')
                     ->modalDescription('ודא שבדקת רישיון נהיגה, רישיון מונית וביטוח בתוקף.')
                     ->action(function (Driver $record) {
-                        $record->forceFill(['status' => 'approved', 'approved_at' => now(), 'admin_note' => null])->save();
+                        $record->forceFill(['status' => 'approved', 'approved_at' => now(), 'admin_note' => null, 'warnings_count' => 0])->save();
                         Notification::make()->title('הנהג אושר')->success()->send();
                     }),
                 ActionGroup::make([

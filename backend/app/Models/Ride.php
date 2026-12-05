@@ -18,7 +18,7 @@ class Ride extends Model
     protected $fillable = [
         'passenger_id', 'pickup_lat', 'pickup_lng', 'pickup_address',
         'dropoff_lat', 'dropoff_lng', 'dropoff_address',
-        'estimated_distance_m', 'estimated_duration_s', 'estimated_fare', 'payment_method',
+        'estimated_distance_m', 'estimated_duration_s', 'estimated_fare', 'payment_method', 'scheduled_at',
     ];
 
     protected $attributes = [
@@ -36,6 +36,9 @@ class Ride extends Model
             'dropoff_lng' => 'float',
             'declined_driver_ids' => 'array',
             'offer_expires_at' => 'datetime',
+            'bidding_ends_at' => 'datetime',
+            'scheduled_at' => 'datetime',
+            'arrive_by' => 'datetime',
             'accepted_at' => 'datetime',
             'arrived_at' => 'datetime',
             'started_at' => 'datetime',
@@ -52,6 +55,21 @@ class Ride extends Model
     public function driver(): BelongsTo
     {
         return $this->belongsTo(Driver::class);
+    }
+
+    /**
+     * Rides happening now: active statuses, minus future rides still collecting
+     * offers (those live in the passenger's "upcoming" list).
+     */
+    public function scopeActiveNow($query)
+    {
+        return $query->whereIn('status', self::ACTIVE_STATUSES)
+            ->where(fn ($q) => $q->whereNull('scheduled_at')->orWhere('status', '!=', 'searching'));
+    }
+
+    public function bids(): HasMany
+    {
+        return $this->hasMany(RideBid::class);
     }
 
     public function offeredDriver(): BelongsTo

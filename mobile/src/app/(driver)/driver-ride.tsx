@@ -52,7 +52,7 @@ export default function DriverRide() {
   }
 
   function cancel() {
-    Alert.alert('לבטל את הנסיעה?', 'ביטולים חוזרים יפגעו בדירוג', [
+    Alert.alert('לבטל את הנסיעה?', 'ביטול יותר מ־20 דקות אחרי שהנוסע בחר בך נחשב אזהרה. 2 אזהרות משעות את החשבון.', [
       { text: 'לא', style: 'cancel' },
       { text: 'כן, לבטל', style: 'destructive', onPress: async () => { await api.driverCancel(ride!.id); router.replace('/driver'); } },
     ]);

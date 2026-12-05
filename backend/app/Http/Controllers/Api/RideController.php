@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\RideLocationsRequest;
+use App\Http\Resources\RideBidResource;
 use App\Http\Resources\RideResource;
+use App\Models\RideBid;
+use App\Services\Bidding\Bidding;
 use App\Models\Ride;
 use App\Services\Rides\RideService;
 use Illuminate\Http\JsonResponse;
@@ -14,11 +17,14 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 /** Passenger endpoints. */
 class RideController extends Controller
 {
-    public function __construct(private RideService $rides) {}
+    public function __construct(private RideService $rides, private Bidding $bidding) {}
 
     public function estimate(RideLocationsRequest $request): JsonResponse
     {
-        return response()->json($this->rides->quote($request->pickup(), $request->dropoff()));
+        return response()->json($this->rides->quote($request->pickup(), $request->dropoff()) + [
+            // Earliest booking ahead, so the app's time picker matches the server's rule.
+            'schedule_min_ahead_min' => \App\Services\Rides\DriverBreach::scheduleLockHours() * 60 + 30,
+        ]);
     }
 
     public function store(RideLocationsRequest $request): RideResource
@@ -37,9 +43,40 @@ class RideController extends Controller
 
     public function current(Request $request): JsonResponse
     {
-        $ride = $request->user()->rides()->whereIn('status', Ride::ACTIVE_STATUSES)->with('driver.user')->latest('id')->first();
+        $ride = $request->user()->rides()->activeNow()->with('driver.user')->latest('id')->first();
 
         return response()->json(['data' => $ride ? new RideResource($ride) : null]);
+    }
+
+    /** Booked future rides: still collecting offers, or with a driver. */
+    public function upcoming(Request $request): AnonymousResourceCollection
+    {
+        return RideResource::collection(
+            $request->user()->rides()
+                ->whereNotNull('scheduled_at')
+                ->whereIn('status', ['searching', 'scheduled'])
+                ->with('driver.user')
+                ->orderBy('scheduled_at')
+                ->get()
+        );
+    }
+
+    /** Drivers' price offers for this ride, cheapest first. */
+    public function bids(Request $request, Ride $ride): JsonResponse
+    {
+        $this->authorizePassenger($request, $ride);
+
+        return response()->json([
+            'data' => RideBidResource::collection($this->bidding->offers($ride))->resolve(),
+            'bidding_ends_at' => $ride->bidding_ends_at?->toIso8601String(),
+        ]);
+    }
+
+    public function chooseBid(Request $request, Ride $ride, RideBid $bid): RideResource
+    {
+        $this->authorizePassenger($request, $ride);
+
+        return new RideResource($this->bidding->choose($ride, $bid)->load('driver.user'));
     }
 
     public function show(Request $request, Ride $ride): RideResource

@@ -39,6 +39,9 @@ class RidesTable
                     ->formatStateUsing(fn ($state, Ride $r) => Labels::shekels($r->final_fare ?? $state)),
                 TextColumn::make('payment_method')->label('תשלום')
                     ->formatStateUsing(fn ($state) => Labels::value($state) === 'card' ? 'כרטיס' : 'מזומן'),
+                TextColumn::make('agreed_fare')->label('מחיר שסוכם')
+                    ->formatStateUsing(fn ($state) => $state ? Labels::shekels($state) : null)->placeholder('—'),
+                TextColumn::make('scheduled_at')->label('מתוכננת ל')->dateTime('d/m H:i', 'Asia/Jerusalem')->placeholder('מיידית')->sortable(),
                 TextColumn::make('created_at')->label('נוצרה')->dateTime('d/m H:i', 'Asia/Jerusalem')->sortable(),
                 TextColumn::make('cancel_reason')->label('סיבת ביטול')->toggleable(isToggledHiddenByDefault: true),
             ])

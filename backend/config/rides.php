@@ -13,6 +13,15 @@ return [
 
     'currency' => 'ILS',
 
+    // Matching: 'bids' (drivers nearby offer a price, the passenger picks)
+    // or 'nearest' (offer to one driver at a time at the tariff price).
+    'matching' => env('RIDES_MATCHING', 'bids'),
+    // Defaults for the admin settings bid_radius_km / bid_window_s.
+    'bid_radius_km' => 10,
+    'bid_window_s' => 60,
+    // After the window, how long the passenger can still pick an offer.
+    'bid_choose_grace_s' => 120,
+
     // Dispatch
     'search_radius_m' => (int) env('RIDES_SEARCH_RADIUS_M', 5000),
     'offer_timeout_s' => (int) env('RIDES_OFFER_TIMEOUT_S', 30),

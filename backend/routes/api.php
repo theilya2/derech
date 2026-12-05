@@ -21,18 +21,25 @@ Route::prefix('v1')->group(function () {
         Route::post('rides/estimate', [RideController::class, 'estimate']);
         Route::get('rides/current', [RideController::class, 'current']);
         Route::get('rides', [RideController::class, 'index']);
+        Route::get('rides/upcoming', [RideController::class, 'upcoming']);
         Route::post('rides', [RideController::class, 'store'])->middleware('throttle:10,1');
         Route::get('rides/{ride}', [RideController::class, 'show']);
         Route::post('rides/{ride}/cancel', [RideController::class, 'cancel']);
         Route::post('rides/{ride}/rate', [RideController::class, 'rate']);
+        Route::get('rides/{ride}/bids', [RideController::class, 'bids']);
+        Route::post('rides/{ride}/bids/{bid}/accept', [RideController::class, 'chooseBid']);
 
         // Driver
         Route::post('driver/apply', [DriverController::class, 'apply']);
         Route::prefix('driver')->group(function () {
             Route::get('me', [DriverController::class, 'me']);
             Route::post('online', [DriverController::class, 'setOnline']);
+            Route::post('preferences', [DriverController::class, 'preferences']);
             Route::post('location', [DriverController::class, 'updateLocation'])->middleware('throttle:120,1');
             Route::get('offer', [DriverController::class, 'offer']);
+            Route::get('open-rides', [DriverController::class, 'openRides']);
+            Route::get('rides/scheduled', [DriverController::class, 'scheduled']);
+            Route::post('rides/{ride}/bid', [DriverController::class, 'bid']);
             Route::get('rides/current', [DriverController::class, 'current']);
             Route::get('rides', [DriverController::class, 'history']);
             Route::get('earnings', [DriverController::class, 'earnings']);

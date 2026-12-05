@@ -7,10 +7,10 @@ import { RideMap } from '@/components/RideMap';
 import { T } from '@/components/T';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { distanceM, minutes, shekels } from '@/lib/format';
+import { distanceM, minutes, shekels, when } from '@/lib/format';
 import { useMyLocation } from '@/lib/location';
 import { getSaved, type SavedKind } from '@/lib/places';
-import type { Place, Quote } from '@/lib/types';
+import type { Place, Quote, Ride } from '@/lib/types';
 import { colors, radius } from '@/theme';
 
 function greeting(): string {
@@ -30,9 +30,12 @@ export default function PassengerHome() {
     { kind: 'work', label: 'לעבודה', place: null, quote: null },
   ]);
 
+  const [upcoming, setUpcoming] = useState<Ride[]>([]);
+
   useFocusEffect(useCallback(() => {
     let alive = true;
     (async () => {
+      api.upcomingRides().then((r) => alive && setUpcoming(r.data)).catch(() => null);
       // Resume an active ride if there is one.
       const current = await api.currentRide().catch(() => null);
       if (current?.data && alive) {
@@ -84,6 +87,22 @@ export default function PassengerHome() {
           </Pressable>
         ))}
       </View>
+
+      {upcoming.length > 0 && (
+        <View style={{ paddingHorizontal: 20, paddingTop: 18, gap: 8 }}>
+          <T w="bold" size={16}>נסיעות מתוכננות</T>
+          {upcoming.slice(0, 3).map((r) => (
+            <Pressable key={r.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/ride', params: { id: String(r.id) } })}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.card, borderRadius: radius.s, padding: 12 }}>
+              <View style={{ flex: 1 }}>
+                <T w="bold" size={15}>{r.scheduled_at ? when(r.scheduled_at) : ''} · {r.dropoff.address ?? 'יעד'}</T>
+                <T size={13} color={colors.muted}>{r.status === 'scheduled' ? `נקבע נהג · ${shekels(r.agreed_fare)}` : 'מחכים להצעות מנהגים'}</T>
+              </View>
+              <T w="black" size={18}>›</T>
+            </Pressable>
+          ))}
+        </View>
+      )}
 
       <View style={{ marginTop: 'auto', padding: 16, paddingBottom: 28 }}>
         <Pressable

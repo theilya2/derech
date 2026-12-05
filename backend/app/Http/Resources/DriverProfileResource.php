@@ -12,6 +12,10 @@ class DriverProfileResource extends DriverResource
         return parent::toArray($request) + [
             'status' => $this->status->value,
             'is_online' => $this->is_online,
+            // Reach for rides now: km, 0 = all rides. Platform default until the driver chooses.
+            'ride_radius_km' => $this->ride_radius_km ?? round(\App\Services\Bidding\Bidding::radiusM() / 1000, 1),
+            'ride_radius_is_default' => $this->ride_radius_km === null,
+            'warnings_count' => (int) $this->warnings_count,
             'id_number' => $this->id_number,
             'license_number' => $this->license_number,
             'license_issued_at' => $this->license_issued_at?->toDateString(),

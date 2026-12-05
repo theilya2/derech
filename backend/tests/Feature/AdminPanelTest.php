@@ -6,6 +6,7 @@ use App\Filament\Pages\PlatformSettings;
 use App\Filament\Resources\Drivers\Pages\ListDrivers;
 use App\Filament\Resources\Rides\Pages\ListRides;
 use App\Filament\Resources\Users\Pages\ListUsers;
+use App\Models\AdminAlert;
 use App\Models\Driver;
 use App\Models\Setting;
 use App\Models\User;
@@ -37,7 +38,7 @@ class AdminPanelTest extends TestCase
         Driver::factory()->pending()->create();
         $this->actingAs($this->admin);
 
-        foreach (['/admin', '/admin/drivers', '/admin/rides', '/admin/users', '/admin/settings'] as $url) {
+        foreach (['/admin', '/admin/drivers', '/admin/rides', '/admin/users', '/admin/settings', '/admin/admin-alerts'] as $url) {
             $this->get($url)->assertOk();
         }
         $this->get('/admin/drivers')->assertSee('ממתין לאישור');
@@ -91,5 +92,28 @@ class AdminPanelTest extends TestCase
     {
         $this->actingAs($this->admin);
         Livewire::test(ListRides::class)->assertOk();
+    }
+
+    public function test_settings_change_offer_radius_and_window(): void
+    {
+        $this->actingAs($this->admin);
+
+        Livewire::test(PlatformSettings::class)
+            ->fillForm(['bid_radius_km' => 5, 'bid_window_s' => 90])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertEquals(5, Setting::get('bid_radius_km'));
+        $this->assertSame(90, Setting::get('bid_window_s'));
+    }
+
+    public function test_alerts_show_with_unread_badge(): void
+    {
+        $driver = Driver::factory()->create();
+        AdminAlert::create(['type' => 'driver_breach', 'title' => 'נהג הושעה: בדיקה', 'driver_id' => $driver->id]);
+        $this->actingAs($this->admin);
+
+        $this->get('/admin/admin-alerts')->assertOk()->assertSee('נהג הושעה: בדיקה');
+        $this->assertSame('1', \App\Filament\Resources\AdminAlerts\AdminAlertResource::getNavigationBadge());
     }
 }

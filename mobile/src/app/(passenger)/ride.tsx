@@ -9,10 +9,10 @@ import { RideMap } from '@/components/RideMap';
 import { StageBar } from '@/components/StageBar';
 import { T } from '@/components/T';
 import { api } from '@/lib/api';
-import { distanceM, shekels } from '@/lib/format';
+import { distanceM, km, shekels, when } from '@/lib/format';
 import { usePolling } from '@/lib/usePolling';
 import { usePrivateEvent } from '@/lib/realtime';
-import type { LatLng, Ride } from '@/lib/types';
+import type { Bid, LatLng, Ride } from '@/lib/types';
 import { colors, radius } from '@/theme';
 
 const CITY_SPEED_MS = 30 * 1000 / 3600;
@@ -23,6 +23,10 @@ export default function RideScreen() {
   const [car, setCar] = useState<LatLng | null>(null);
   const [stars, setStars] = useState(0);
   const [rated, setRated] = useState(false);
+  const [bids, setBids] = useState<Bid[]>([]);
+  const [choosing, setChoosing] = useState<number | null>(null);
+  const [bidError, setBidError] = useState<string | null>(null);
+  const [now, setNow] = useState(Date.now());
 
   const done = ride && ['completed', 'cancelled', 'no_driver'].includes(ride.status);
 
@@ -33,6 +37,26 @@ export default function RideScreen() {
   }, 5000, !done || !ride);
 
   usePrivateEvent<{ ride: Ride }>(`rides.${id}`, 'ride.updated', (e) => setRide(e.ride));
+
+  // Price offers from drivers while the ride is open.
+  const searching = ride?.status === 'searching';
+  const loadBids = async () => setBids((await api.rideBids(Number(id))).data);
+  usePolling(loadBids, 3000, searching);
+  usePrivateEvent(`rides.${id}`, 'ride.bids', () => { loadBids().catch(() => null); });
+  usePolling(() => setNow(Date.now()), 1000, searching);
+
+  async function choose(bid: Bid) {
+    setChoosing(bid.id);
+    setBidError(null);
+    try {
+      setRide((await api.chooseBid(Number(id), bid.id)).data);
+    } catch (e) {
+      setBidError(e instanceof Error ? e.message : 'אין חיבור לשרת');
+      loadBids().catch(() => null);
+    } finally {
+      setChoosing(null);
+    }
+  }
   usePrivateEvent<LatLng>(`rides.${id}`, 'driver.location', (e) => setCar({ lat: e.lat, lng: e.lng }));
 
   if (!ride) return <View style={{ flex: 1, backgroundColor: colors.indigo }} />;
@@ -41,7 +65,8 @@ export default function RideScreen() {
   const etaMin = car ? Math.max(1, Math.round(distanceM(car, target) * 1.3 / CITY_SPEED_MS / 60)) : null;
 
   const headline = {
-    searching: ['מחפשים לך נהג', null],
+    searching: [ride.scheduled_at ? `הזמנה ל${when(ride.scheduled_at)} · מחכים להצעות` : 'מחכים להצעות מחיר מנהגים', null],
+    scheduled: [`הנסיעה נקבעה ל${when(ride.scheduled_at ?? new Date().toISOString())}`, null],
     accepted: [`${ride.driver?.name ?? 'הנהג'} בדרך אליך`, etaMin],
     arrived: ['הנהג מחכה לך', null],
     in_progress: ['בדרך ליעד', etaMin],
@@ -74,10 +99,12 @@ export default function RideScreen() {
           </View>
         ) : (
           <T w="black" size={44} color="#FFFFFF" style={{ lineHeight: 50 }}>
-            {ride.status === 'completed' ? shekels(ride.final_fare) : ride.status === 'searching' ? '…' : ''}
+            {ride.status === 'completed' ? shekels(ride.final_fare)
+              : ride.status === 'searching' ? (bids.length ? `${bids.length} הצעות` : '…')
+              : ride.status === 'scheduled' ? shekels(ride.agreed_fare) : ''}
           </T>
         )}
-        {!done && <View style={{ marginTop: 16 }}><StageBar status={ride.status} /></View>}
+        {!done && ride.status !== 'scheduled' && <View style={{ marginTop: 16 }}><StageBar status={ride.status} /></View>}
       </SafeAreaView>
 
       <RideMap pickup={ride.pickup} dropoff={ride.dropoff} car={car} style={{ height: 170, marginHorizontal: 16, marginTop: 20, borderRadius: 28 }} />
@@ -110,6 +137,34 @@ export default function RideScreen() {
           </>
         )}
 
+        {searching && (
+          <View style={{ gap: 10 }}>
+            {bids.length === 0 ? (
+              <T w="medium" size={16} color={colors.muted}>
+                עוד אין הצעות.{ride.bidding_ends_at && !ride.scheduled_at
+                  ? ` נשארו ${Math.max(0, Math.ceil((Date.parse(ride.bidding_ends_at) - now) / 1000))} שניות.`
+                  : ' נהגים יכולים להציע עד 6 שעות לפני הנסיעה.'}
+              </T>
+            ) : (
+              <T w="bold" size={17}>בחר את ההצעה שמתאימה לך</T>
+            )}
+            {bids.map((b) => (
+              <View key={b.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.card, borderRadius: 20, padding: 12 }}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <T w="bold" size={16}>{b.driver.name ?? 'נהג'}{b.driver.rating != null ? ` · ★ ${b.driver.rating.toFixed(1)}` : ''}</T>
+                  <T size={13} color={colors.muted}>
+                    {[b.driver.vehicle.make, b.driver.vehicle.model, b.driver.vehicle.color].filter(Boolean).join(' ')}
+                    {!ride.scheduled_at ? ` · ${km(b.distance_m)} · ${Math.max(1, Math.round(b.eta_s / 60))} דק׳ הגעה` : ''}
+                  </T>
+                </View>
+                <T w="black" size={24}>{shekels(b.amount)}</T>
+                <Button title="בחר" variant="lime" height={44} loading={choosing === b.id} disabled={choosing !== null} onPress={() => choose(b)} />
+              </View>
+            ))}
+            {bidError && <T w="medium" color={colors.danger}>{bidError}</T>}
+          </View>
+        )}
+
         {ride.status === 'completed' && !rated && (
           <View style={{ gap: 10 }}>
             <T w="bold" size={18}>איך היה עם {ride.driver?.name ?? 'הנהג'}?</T>
@@ -124,7 +179,11 @@ export default function RideScreen() {
           </View>
         )}
 
-        {['accepted', 'arrived', 'searching'].includes(ride.status) && (
+        {ride.scheduled_at && ['searching', 'scheduled'].includes(ride.status) && (
+          <Button title="למסך הראשי" variant="ghost" height={48} onPress={() => router.replace('/home')} />
+        )}
+
+        {['accepted', 'arrived', 'searching', 'scheduled'].includes(ride.status) && (
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Button title="שתף מסלול" variant="ghost" height={48} style={{ flex: 1 }}
               onPress={() => Linking.openURL(`sms:?body=${encodeURIComponent(`אני בנסיעה עם ${ride.driver?.name ?? 'דרך'}, רכב ${ride.driver?.vehicle.plate ?? ''}`)}`)} />

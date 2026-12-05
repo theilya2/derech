@@ -24,6 +24,13 @@ class RideFlowTest extends TestCase
         'dropoff' => ['lat' => 32.0745, 'lng' => 34.7920, 'address' => 'עזריאלי'],
     ];
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // These tests cover the one-driver-at-a-time dispatcher; bidding has its own tests.
+        config(['rides.matching' => 'nearest']);
+    }
+
     public function test_full_ride_from_request_to_rating(): void
     {
         $near = Driver::factory()->onlineAt(32.0760, 34.7750)->create();

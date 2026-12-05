@@ -8,6 +8,7 @@ use App\Events\RideUpdated;
 use App\Models\Ride;
 use App\Models\RideRating;
 use App\Models\User;
+use App\Services\Bidding\Bidding;
 use App\Services\Dispatch\Dispatcher;
 use App\Services\Geo\Point;
 use App\Services\Geo\RouteEstimator;
@@ -20,6 +21,7 @@ class RideService
         private RouteEstimator $routes,
         private FareCalculator $fares,
         private Dispatcher $dispatcher,
+        private Bidding $bidding,
     ) {}
 
     /** @return array{distance_m:int, duration_s:int, fare:int, currency:string} */
@@ -37,7 +39,8 @@ class RideService
 
     public function request(User $passenger, array $data): Ride
     {
-        if ($passenger->rides()->whereIn('status', Ride::ACTIVE_STATUSES)->exists()) {
+        $scheduledAt = ! empty($data['scheduled_at']) ? \Illuminate\Support\Carbon::parse($data['scheduled_at']) : null;
+        if (! $scheduledAt && $passenger->rides()->activeNow()->exists()) {
             throw ValidationException::withMessages(['ride' => __('rides.already_active')]);
         }
 
@@ -58,9 +61,14 @@ class RideService
             'estimated_duration_s' => $quote['duration_s'],
             'estimated_fare' => $quote['fare'],
             'payment_method' => $data['payment_method'] ?? 'cash',
+            'scheduled_at' => $scheduledAt,
         ]);
 
-        $this->dispatcher->dispatch($ride->refresh());
+        if (config('rides.matching') === 'bids' || $scheduledAt) {
+            $this->bidding->open($ride->refresh());
+        } else {
+            $this->dispatcher->dispatch($ride->refresh());
+        }
 
         return $ride->refresh();
     }
@@ -88,12 +96,14 @@ class RideService
 
     public function cancel(Ride $ride, string $by, ?string $reason = null): Ride
     {
-        if (! in_array($ride->status, [RideStatus::Searching, RideStatus::Accepted, RideStatus::Arrived], true)) {
+        if (! in_array($ride->status, [RideStatus::Searching, RideStatus::Scheduled, RideStatus::Accepted, RideStatus::Arrived], true)) {
             throw ValidationException::withMessages(['ride' => __('rides.cannot_cancel')]);
         }
 
+        $ride->bids()->where('status', 'pending')->update(['status' => 'rejected']);
         $ride->forceFill([
             'status' => RideStatus::Cancelled,
+            'bidding_ends_at' => null,
             'cancelled_at' => now(),
             'cancelled_by' => $by,
             'cancel_reason' => $reason,
@@ -140,7 +150,8 @@ class RideService
             ? max(0, (int) $ride->started_at->diffInSeconds(now()))
             : $ride->estimated_duration_s;
 
-        $ride->final_fare = $this->fares->calculate($ride->estimated_distance_m, $durationS);
+        // An agreed price (from the driver's offer) is what the passenger pays.
+        $ride->final_fare = $ride->agreed_fare ?? $this->fares->calculate($ride->estimated_distance_m, $durationS);
 
         // Cash is handed to the driver at the end of the ride.
         if ($ride->payment_method === PaymentMethod::Cash) {

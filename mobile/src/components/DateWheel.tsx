@@ -18,7 +18,7 @@ export function showDate(v?: string) {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
 }
 
-function Column({ items, index, onChange }: { items: string[]; index: number; onChange: (i: number) => void }) {
+export function Column({ items, index, onChange, light }: { items: string[]; index: number; onChange: (i: number) => void; light?: boolean }) {
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
   useEffect(() => {
     ref.current?.scrollTo({ y: index * ITEM, animated: false });
@@ -43,7 +43,7 @@ function Column({ items, index, onChange }: { items: string[]; index: number; on
       >
         {items.map((label, i) => (
           <Pressable key={label + i} onPress={() => onChange(i)} style={{ height: ITEM, alignItems: 'center', justifyContent: 'center' }}>
-            <T w={i === index ? 'bold' : 'regular'} size={i === index ? 20 : 17} color={i === index ? '#FFFFFF' : colors.nightMuted} style={{ textAlign: 'center' }}>{label}</T>
+            <T w={i === index ? 'bold' : 'regular'} size={i === index ? 20 : 17} color={i === index ? (light ? colors.ink : '#FFFFFF') : (light ? colors.muted : colors.nightMuted)} style={{ textAlign: 'center' }}>{label}</T>
           </Pressable>
         ))}
       </ScrollView>
