@@ -18,7 +18,7 @@ export function showDate(v?: string) {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
 }
 
-export function Column({ items, index, onChange, light }: { items: string[]; index: number; onChange: (i: number) => void; light?: boolean }) {
+export function Column({ items, index, onChange, light, flex = 1 }: { items: string[]; index: number; onChange: (i: number) => void; light?: boolean; flex?: number }) {
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
   useEffect(() => {
     ref.current?.scrollTo({ y: index * ITEM, animated: false });
@@ -30,7 +30,7 @@ export function Column({ items, index, onChange, light }: { items: string[]; ind
   };
 
   return (
-    <View style={{ flex: 1, height: ITEM * VISIBLE }}>
+    <View style={{ flex, height: ITEM * VISIBLE }}>
       <ScrollView
         ref={ref}
         showsVerticalScrollIndicator={false}

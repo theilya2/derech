@@ -78,6 +78,8 @@ export default function DriverHome() {
   const [sending, setSending] = useState<number | null>(null);
 
   const loadOpen = useCallback(async () => {
+    // A passenger may have picked one of this driver's offers on a booked ride.
+    api.driverScheduled().then((r) => setScheduled(r.data)).catch(() => null);
     const res = await api.driverOpenRides();
     if (res.assigned_ride_id) {
       // The passenger picked this driver's offer.

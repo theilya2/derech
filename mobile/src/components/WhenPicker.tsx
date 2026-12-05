@@ -72,9 +72,9 @@ export function WhenPicker({ value, onChange, minAheadMin }: Props) {
           <T w="black" size={22}>מתי לאסוף אותך?</T>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 88, height: 44, borderRadius: radius.s, backgroundColor: colors.card }} />
-            <View style={{ flex: 2 }}><Column light items={dayLabels} index={sel.day} onChange={(i) => setSel((s) => ({ ...s, day: i }))} /></View>
-            <View style={{ flex: 1 }}><Column light items={HOURS.map(pad)} index={sel.hour} onChange={(i) => setSel((s) => ({ ...s, hour: i }))} /></View>
-            <View style={{ flex: 1 }}><Column light items={MINUTES.map(pad)} index={sel.min} onChange={(i) => setSel((s) => ({ ...s, min: i }))} /></View>
+            <Column light flex={2} items={dayLabels} index={sel.day} onChange={(i) => setSel((s) => ({ ...s, day: i }))} />
+            <Column light items={HOURS.map(pad)} index={sel.hour} onChange={(i) => setSel((s) => ({ ...s, hour: i }))} />
+            <Column light items={MINUTES.map(pad)} index={sel.min} onChange={(i) => setSel((s) => ({ ...s, min: i }))} />
           </View>
           {tooSoon && (
             <T size={14} color={colors.danger}>
