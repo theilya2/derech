@@ -94,8 +94,30 @@ class RideService
         return $ride;
     }
 
+    /**
+     * Passenger cancellation (owner's rule): free while waiting for offers;
+     * once a driver is chosen, an immediate ride can't be cancelled and a
+     * booked ride only until schedule_lock_hours before its time.
+     */
+    public static function passengerCanCancel(Ride $ride): bool
+    {
+        return match ($ride->status) {
+            RideStatus::Searching => true,
+            RideStatus::Scheduled => $ride->scheduled_at !== null
+                && now()->lt($ride->scheduled_at->copy()->subHours(DriverBreach::scheduleLockHours())),
+            default => false,
+        };
+    }
+
     public function cancel(Ride $ride, string $by, ?string $reason = null): Ride
     {
+        if ($by === 'passenger' && ! self::passengerCanCancel($ride)) {
+            throw ValidationException::withMessages(['ride' => __(
+                $ride->status === RideStatus::Scheduled ? 'rides.passenger_cancel_too_late' : 'rides.passenger_cannot_cancel',
+                ['hours' => DriverBreach::scheduleLockHours()],
+            )]);
+        }
+
         if (! in_array($ride->status, [RideStatus::Searching, RideStatus::Scheduled, RideStatus::Accepted, RideStatus::Arrived], true)) {
             throw ValidationException::withMessages(['ride' => __('rides.cannot_cancel')]);
         }

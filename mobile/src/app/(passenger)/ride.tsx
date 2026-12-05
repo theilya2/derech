@@ -187,7 +187,9 @@ export default function RideScreen() {
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Button title="שתף מסלול" variant="ghost" height={48} style={{ flex: 1 }}
               onPress={() => Linking.openURL(`sms:?body=${encodeURIComponent(`אני בנסיעה עם ${ride.driver?.name ?? 'דרך'}, רכב ${ride.driver?.vehicle.plate ?? ''}`)}`)} />
-            <Button title="ביטול" variant="danger" height={48} style={{ flex: 1 }} onPress={cancel} />
+            {ride.passenger_can_cancel !== false && (
+              <Button title="ביטול" variant="danger" height={48} style={{ flex: 1 }} onPress={cancel} />
+            )}
           </View>
         )}
 

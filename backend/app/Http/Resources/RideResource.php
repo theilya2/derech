@@ -20,6 +20,7 @@ class RideResource extends JsonResource
             'estimated_fare' => $this->estimated_fare,
             'final_fare' => $this->final_fare,
             'agreed_fare' => $this->agreed_fare,
+            'passenger_can_cancel' => \App\Services\Rides\RideService::passengerCanCancel($this->resource),
             'scheduled_at' => $this->scheduled_at?->toIso8601String(),
             'bidding_ends_at' => $this->bidding_ends_at?->toIso8601String(),
             'arrive_by' => $this->arrive_by?->toIso8601String(),
