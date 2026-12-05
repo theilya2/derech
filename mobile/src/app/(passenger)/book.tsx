@@ -19,7 +19,7 @@ export default function Book() {
   const { location } = useMyLocation();
   const [pickupAddress, setPickupAddress] = useState<string | null>(null);
   const [quote, setQuote] = useState<Quote | null>(null);
-  const [payment, setPayment] = useState<'card' | 'cash'>('cash');
+  const [payment, setPayment] = useState<'cash' | 'bit'>('cash');
   const [scheduledAt, setScheduledAt] = useState<Date | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -87,10 +87,10 @@ export default function Book() {
         <WhenPicker value={scheduledAt} onChange={setScheduledAt} minAheadMin={quote?.schedule_min_ahead_min ?? 390} />
 
         <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', backgroundColor: colors.soft, borderRadius: 20, padding: 4 }}>
-          {(['cash', 'card'] as const).map((m) => (
+          {(['cash', 'bit'] as const).map((m) => (
             <Pressable key={m} accessibilityRole="radio" accessibilityState={{ checked: payment === m }} onPress={() => setPayment(m)}
               style={{ flex: 1, height: 40, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: payment === m ? colors.card : 'transparent' }}>
-              <T w={payment === m ? 'bold' : 'medium'} size={14}>{m === 'cash' ? 'מזומן' : 'כרטיס אשראי'}</T>
+              <T w={payment === m ? 'bold' : 'medium'} size={14}>{m === 'cash' ? 'מזומן' : 'ביט'}</T>
             </Pressable>
           ))}
         </View>

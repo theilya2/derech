@@ -36,3 +36,8 @@ export function when(iso: string | Date): string {
   if (days === 1) return `מחר ${time}`;
   return `יום ${DAYS[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1} ${time}`;
 }
+
+/** "מזומן" / "ביט" ("card" only on old rides). */
+export function payLabel(m: string): string {
+  return m === 'bit' ? 'ביט' : m === 'card' ? 'כרטיס' : 'מזומן';
+}

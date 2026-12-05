@@ -16,7 +16,7 @@ class RideLocationsRequest extends FormRequest
             'dropoff.lat' => ['required', 'numeric', 'between:-90,90'],
             'dropoff.lng' => ['required', 'numeric', 'between:-180,180'],
             'dropoff.address' => ['nullable', 'string', 'max:255'],
-            'payment_method' => ['sometimes', 'in:cash,card'],
+            'payment_method' => ['sometimes', 'in:cash,bit'],
             // Booking ahead: drivers offer until the lock time before the ride
             // (admin setting, 6 h), so it must be later than that plus a bit.
             'scheduled_at' => ['nullable', 'date', 'after:+'.(\App\Services\Rides\DriverBreach::scheduleLockHours() * 60 + 30).' minutes', 'before:+30 days'],

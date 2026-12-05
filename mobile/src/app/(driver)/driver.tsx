@@ -8,7 +8,7 @@ import { Button } from '@/components/Button';
 import { T } from '@/components/T';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { km, minutes, shekels, when } from '@/lib/format';
+import { km, minutes, payLabel, shekels, when } from '@/lib/format';
 import { usePolling } from '@/lib/usePolling';
 import { usePrivateEvent } from '@/lib/realtime';
 import type { DriverProfile, LatLng, OpenRide, Ride } from '@/lib/types';
@@ -221,7 +221,7 @@ export default function DriverHome() {
             return (
               <View key={r.id} style={{ backgroundColor: colors.nightCard, borderRadius: radius.l, padding: 16, gap: 10 }}>
                 <T w="medium" size={14} color={colors.nightMuted}>
-                  {r.scheduled_at ? `הזמנה מראש · ${when(r.scheduled_at)}` : `עכשיו · ${km(r.distance_m)} ממך`} · {r.payment_method === 'card' ? 'כרטיס' : 'מזומן'}
+                  {r.scheduled_at ? `הזמנה מראש · ${when(r.scheduled_at)}` : `עכשיו · ${km(r.distance_m)} ממך`} · {payLabel(r.payment_method)}
                 </T>
                 <T w="bold" size={17} color="#FFFFFF">● {r.pickup.address ?? 'נקודת איסוף'}</T>
                 <T w="bold" size={17} color="#FFFFFF">■ {r.dropoff.address ?? 'יעד'}</T>

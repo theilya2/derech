@@ -62,7 +62,7 @@ export const api = {
 
   // Passenger
   estimate: (pickup: Place, dropoff: Place) => request<Quote>('POST', '/rides/estimate', { pickup, dropoff }),
-  requestRide: (pickup: Place, dropoff: Place, payment_method: 'cash' | 'card' = 'cash', scheduled_at?: string | null) =>
+  requestRide: (pickup: Place, dropoff: Place, payment_method: 'cash' | 'bit' = 'cash', scheduled_at?: string | null) =>
     request<One<Ride>>('POST', '/rides', { pickup, dropoff, payment_method, scheduled_at: scheduled_at ?? undefined }),
   upcomingRides: () => request<{ data: Ride[] }>('GET', '/rides/upcoming'),
   rideBids: (id: number) => request<{ data: Bid[]; bidding_ends_at: string | null }>('GET', `/rides/${id}/bids`),

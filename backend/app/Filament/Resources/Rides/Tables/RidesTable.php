@@ -38,7 +38,7 @@ class RidesTable
                 TextColumn::make('estimated_fare')->label('מחיר')
                     ->formatStateUsing(fn ($state, Ride $r) => Labels::shekels($r->final_fare ?? $state)),
                 TextColumn::make('payment_method')->label('תשלום')
-                    ->formatStateUsing(fn ($state) => Labels::value($state) === 'card' ? 'כרטיס' : 'מזומן'),
+                    ->formatStateUsing(fn ($state) => ['cash' => 'מזומן', 'bit' => 'ביט', 'card' => 'כרטיס'][Labels::value($state)] ?? Labels::value($state)),
                 TextColumn::make('agreed_fare')->label('מחיר שסוכם')
                     ->formatStateUsing(fn ($state) => $state ? Labels::shekels($state) : null)->placeholder('—'),
                 TextColumn::make('scheduled_at')->label('מתוכננת ל')->dateTime('d/m H:i', 'Asia/Jerusalem')->placeholder('מיידית')->sortable(),

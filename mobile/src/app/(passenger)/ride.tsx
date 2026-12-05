@@ -165,6 +165,13 @@ export default function RideScreen() {
           </View>
         )}
 
+        {ride.payment_method === 'bit' && ride.driver?.phone && ['accepted', 'arrived', 'in_progress', 'completed'].includes(ride.status) && (
+          <View style={{ backgroundColor: colors.card, borderRadius: 20, padding: 14, gap: 4 }}>
+            <T w="bold" size={16}>{ride.status === 'completed' ? `לתשלום בביט: ${shekels(ride.final_fare)}` : 'תשלום בביט בסוף הנסיעה'}</T>
+            <T size={15} color={colors.muted}>למספר של {ride.driver.name ?? 'הנהג'}: <T w="bold" size={17} selectable>{ride.driver.phone}</T></T>
+          </View>
+        )}
+
         {ride.status === 'completed' && !rated && (
           <View style={{ gap: 10 }}>
             <T w="bold" size={18}>איך היה עם {ride.driver?.name ?? 'הנהג'}?</T>
