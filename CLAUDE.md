@@ -44,4 +44,5 @@ Backend checks: `cd backend && php artisan test`. Mobile checks: `cd mobile && n
 
 ## Known build pitfalls
 
+- arm64-only APKs crash on the x86_64 emulator (no x86_64 native libs). For launch checks build `passenger-emulator` / `driver-emulator` (arm64 + x86_64); the APKs sent to the owner stay arm64-only.
 - Release builds minify with R8. WorkManager (from react-native-maps) needs its Room classes kept; the keep rules live in the `expo-build-properties` plugin in `mobile/app.json`. Without them both apps crash at launch with `Failed to create an instance of class androidx.work.impl.WorkDatabase`.
