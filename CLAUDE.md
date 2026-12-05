@@ -42,6 +42,6 @@ Backend checks: `cd backend && php artisan test`. Mobile checks: `cd mobile && n
 
 **Rule: never send the owner a build you haven't seen launch.** Install it on an Android emulator (or a connected phone), confirm the first screen appears, and check `adb logcat` for crashes before sharing any link.
 
-## Open issue
+## Known build pitfalls
 
-As of 2026-12-05, both test APKs (passenger and driver) close immediately on launch ("app keeps stopping"). The cause is not known yet: get the crash from `adb logcat` on an emulator before changing code. Paused at the owner's request until they say to resume.
+- Release builds minify with R8. WorkManager (from react-native-maps) needs its Room classes kept; the keep rules live in the `expo-build-properties` plugin in `mobile/app.json`. Without them both apps crash at launch with `Failed to create an instance of class androidx.work.impl.WorkDatabase`.
