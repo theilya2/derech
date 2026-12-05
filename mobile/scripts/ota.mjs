@@ -32,9 +32,9 @@ for (const key of ['EXPO_PUBLIC_API_URL', 'EXPO_PUBLIC_REVERB_APP_KEY', 'EXPO_PU
 }
 console.log(`Publishing to channel "${profile.channel}" with API ${env.EXPO_PUBLIC_API_URL}`);
 
-const r = spawnSync('npx', ['eas', 'update', '--channel', profile.channel, '--message', message, '--non-interactive'], {
-  env,
-  stdio: 'inherit',
-  shell: process.platform === 'win32',
-});
+const args = ['eas-cli', 'update', '--channel', profile.channel, '--environment', profile.environment ?? 'preview', '--message', message, '--non-interactive'];
+// With shell: true (needed for npx on Windows) arguments are joined into one
+// command line, so quote them or a message with spaces splits apart.
+const win = process.platform === 'win32';
+const r = spawnSync('npx', win ? args.map((a) => JSON.stringify(a)) : args, { env, stdio: 'inherit', shell: win });
 process.exit(r.status ?? 1);
