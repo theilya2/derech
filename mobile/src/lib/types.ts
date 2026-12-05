@@ -46,6 +46,7 @@ export type Ride = {
   /** Price agreed from the chosen driver's offer, in agorot. */
   agreed_fare: number | null;
   scheduled_at: string | null;
+  passenger_can_cancel?: boolean;
   bidding_ends_at: string | null;
   arrive_by: string | null;
   currency: string;

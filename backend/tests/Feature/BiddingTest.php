@@ -227,6 +227,42 @@ class BiddingTest extends TestCase
         $this->getJson('/api/v1/driver/open-rides')->assertJsonCount(0, 'data');
     }
 
+    public function test_passenger_cancel_rules(): void
+    {
+        // Still waiting for offers: the passenger may withdraw.
+        $passenger = User::factory()->create();
+        $open = $this->book($passenger);
+        Sanctum::actingAs($passenger);
+        $this->getJson("/api/v1/rides/{$open}")->assertJsonPath('data.passenger_can_cancel', true);
+        $this->postJson("/api/v1/rides/{$open}/cancel")->assertOk();
+
+        // Immediate ride with a chosen driver: no cancelling.
+        [$rideId] = $this->chosenRide();
+        Sanctum::actingAs(Ride::find($rideId)->passenger);
+        $this->getJson("/api/v1/rides/{$rideId}")->assertJsonPath('data.passenger_can_cancel', false);
+        $this->postJson("/api/v1/rides/{$rideId}/cancel")->assertUnprocessable();
+        $this->assertSame('accepted', Ride::find($rideId)->status->value);
+
+        // Booked ride: until 6 h before.
+        $d = Driver::factory()->onlineAt(32.0760, 34.7750)->create();
+        $at = now()->addHours(10);
+        $booked = $this->book($passenger, ['scheduled_at' => $at->toIso8601String()]);
+        Sanctum::actingAs($d->user);
+        $bid = $this->postJson("/api/v1/driver/rides/{$booked}/bid", ['amount' => 6000])->json('data.id');
+        Sanctum::actingAs($passenger);
+        $this->postJson("/api/v1/rides/{$booked}/bids/{$bid}/accept")->assertOk();
+        $this->travelTo($at->copy()->subHours(5));
+        $this->postJson("/api/v1/rides/{$booked}/cancel")->assertUnprocessable();
+        $this->travelBack();
+
+        $booked2 = $this->book($passenger, ['scheduled_at' => $at->toIso8601String()]);
+        Sanctum::actingAs($d->user);
+        $bid = $this->postJson("/api/v1/driver/rides/{$booked2}/bid", ['amount' => 6000])->json('data.id');
+        Sanctum::actingAs($passenger);
+        $this->postJson("/api/v1/rides/{$booked2}/bids/{$bid}/accept")->assertOk();
+        $this->postJson("/api/v1/rides/{$booked2}/cancel")->assertOk();
+    }
+
     /** @return array{0:int, 1:Driver} */
     private function chosenRide(?Driver $d = null): array
     {

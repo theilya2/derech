@@ -10,6 +10,8 @@ return [
     'account_blocked' => 'החשבון חסום. אפשר לפנות לתמיכה',
     'already_active' => 'כבר יש לך נסיעה פעילה',
     'bad_transition' => 'אי אפשר לעבור לשלב הזה עכשיו',
+    'passenger_cannot_cancel' => 'אחרי שבחרתם נהג אי אפשר לבטל נסיעה מיידית',
+    'passenger_cancel_too_late' => 'אפשר לבטל נסיעה מתוכננת רק עד :hours שעות לפני הזמן שנקבע',
     'cannot_cancel' => 'אי אפשר לבטל את הנסיעה בשלב הזה',
     'rate_after_complete' => 'אפשר לדרג רק אחרי שהנסיעה הסתיימה',
     'already_rated' => 'כבר דירגת את הנסיעה הזו',

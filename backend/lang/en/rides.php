@@ -10,6 +10,8 @@ return [
     'account_blocked' => 'This account is blocked. Please contact support',
     'already_active' => 'You already have an active ride',
     'bad_transition' => 'The ride cannot move to that step now',
+    'passenger_cannot_cancel' => 'An immediate ride can't be cancelled after you chose a driver',
+    'passenger_cancel_too_late' => 'A booked ride can only be cancelled up to :hours hours before its time',
     'cannot_cancel' => 'The ride cannot be cancelled at this stage',
     'rate_after_complete' => 'You can rate only after the ride is completed',
     'already_rated' => 'You already rated this ride',
