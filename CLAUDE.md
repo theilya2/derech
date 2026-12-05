@@ -37,7 +37,10 @@ Backend checks: `cd backend && php artisan test`. Mobile checks: `cd mobile && n
 
 - Expo project `derech`, owned by the team `theilya2s-team`. Builds run with `eas-cli` from the owner's PC (the expo.dev website flow didn't work for the owner).
 - Profiles in `mobile/eas.json`: `passenger-test` and `driver-test` (APK, arm64 only, pointed at the live server).
-- Over-the-air updates (`expo-updates`) are on, with channels `passenger` and `driver`. JS-only fixes should ship as an update (`eas update --channel passenger` / `--channel driver`) instead of a new APK. Native changes need a new build.
+- Over-the-air updates (`expo-updates`) are on, with channels `passenger` and `driver`. JS-only fixes should ship as an update instead of a new APK. Native changes need a new build.
+- Publish updates only with `npm run ota:passenger -- "message"` / `npm run ota:driver -- "message"` (in `mobile/`). Plain `eas update` does not read the `env` of eas.json build profiles, so the app ends up pointed at localhost.
+- Test an update on the emulator before or right after publishing, and roll back (`eas update:republish` of the previous group) if it crashes.
+- `runtimeVersion` follows the app version. Any build that adds a native module or a new native config (Google Maps key, image picker) must bump `expo.version` in `mobile/app.json`, so updates built for it never reach older APKs that lack it.
 - No Google Maps key yet (`GOOGLE_MAPS_ANDROID_KEY`, an EAS environment variable, never in the repo), so maps are blank.
 
 **Rule: never send the owner a build you haven't seen launch.** Install it on an Android emulator (or a connected phone), confirm the first screen appears, and check `adb logcat` for crashes before sharing any link.
