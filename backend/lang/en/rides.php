@@ -2,6 +2,9 @@
 
 return [
     'otp_sent' => 'We sent you a verification code by SMS',
+    'otp_sent_email' => 'We sent you a verification code by email',
+    'otp_mail_subject' => 'Your Derech login code: :code',
+    'otp_mail_failed' => 'We could not send the email. Try again shortly or sign in with your phone.',
     'otp_invalid' => 'The code is wrong or has expired',
     'phone_invalid' => 'The phone number is not valid',
     'account_blocked' => 'This account is blocked. Please contact support',

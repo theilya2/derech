@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Mail\OtpCodeMail;
 use App\Services\Otp\OtpSender;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -71,5 +73,37 @@ class AuthTest extends TestCase
         $this->postJson('/api/v1/auth/code', ['phone' => '03-1234567'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('phone');
+    }
+
+    public function test_login_with_email_code(): void
+    {
+        Mail::fake();
+
+        $this->postJson('/api/v1/auth/code', ['email' => ' Dana@Example.com '])
+            ->assertOk()
+            ->assertJsonPath('email', 'dana@example.com');
+
+        $code = null;
+        Mail::assertSent(OtpCodeMail::class, function (OtpCodeMail $mail) use (&$code) {
+            $code = $mail->code;
+
+            return $mail->hasTo('dana@example.com');
+        });
+
+        $this->postJson('/api/v1/auth/verify', ['email' => 'dana@example.com', 'code' => 'nope'])
+            ->assertUnprocessable();
+
+        $this->postJson('/api/v1/auth/verify', ['email' => 'dana@example.com', 'code' => $code])
+            ->assertOk()
+            ->assertJsonPath('user.email', 'dana@example.com')
+            ->assertJsonPath('user.phone', null)
+            ->assertJsonPath('is_new', true);
+    }
+
+    public function test_email_must_be_valid(): void
+    {
+        $this->postJson('/api/v1/auth/code', ['email' => 'not-an-email'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('email');
     }
 }
