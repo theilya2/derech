@@ -12,21 +12,21 @@ import { colors, fonts, radius } from '@/theme';
 type Field = {
   key: string; label: string; placeholder?: string; keyboard?: KeyboardTypeOptions; taxiOnly?: boolean;
   /** Picked from wheels instead of typed: years offered relative to this year. */
-  date?: { from: number; to: number; yearOnly?: boolean };
+  date?: { from: number; to: number; yearOnly?: boolean; initialYearsFromNow?: number };
 };
 
 const FIELDS: Field[] = [
   { key: 'name', label: 'שם מלא' },
   { key: 'id_number', label: 'תעודת זהות', keyboard: 'number-pad' },
   { key: 'license_number', label: 'מספר רישיון נהיגה', keyboard: 'number-pad' },
-  { key: 'license_issued_at', label: 'תאריך הוצאת רישיון', date: { from: -70, to: 0 } },
+  { key: 'license_issued_at', label: 'תאריך הוצאת רישיון', date: { from: -70, to: 0, initialYearsFromNow: -1 } },
   { key: 'taxi_license_number', label: 'מספר רישיון מונית', keyboard: 'number-pad', taxiOnly: true },
   { key: 'vehicle_make', label: 'יצרן הרכב', placeholder: 'סקודה' },
   { key: 'vehicle_model', label: 'דגם', placeholder: 'אוקטביה' },
   { key: 'vehicle_color', label: 'צבע', placeholder: 'לבן' },
   { key: 'vehicle_year', label: 'שנת ייצור', date: { from: -36, to: 1, yearOnly: true } },
   { key: 'plate_number', label: 'מספר רכב', placeholder: '12-345-67' },
-  { key: 'insurance_expires_at', label: 'הביטוח בתוקף עד', date: { from: 0, to: 3 } },
+  { key: 'insurance_expires_at', label: 'הביטוח בתוקף עד', date: { from: 0, to: 3, initialYearsFromNow: 1 } },
 ];
 
 const THIS_YEAR = new Date().getFullYear();
@@ -82,6 +82,7 @@ export default function Apply() {
                 fromYear={THIS_YEAR + f.date.from}
                 toYear={THIS_YEAR + f.date.to}
                 yearOnly={f.date.yearOnly}
+                initialYearsFromNow={f.date.initialYearsFromNow}
               />
               {errors[f.key]?.[0] && <T size={13} color="#FF8A80">{errors[f.key][0]}</T>}
             </View>

@@ -15,9 +15,9 @@ return [
 
     // Dispatch
     'search_radius_m' => (int) env('RIDES_SEARCH_RADIUS_M', 5000),
-    'offer_timeout_s' => (int) env('RIDES_OFFER_TIMEOUT_S', 15),
+    'offer_timeout_s' => (int) env('RIDES_OFFER_TIMEOUT_S', 30),
     'max_offers' => (int) env('RIDES_MAX_OFFERS', 8),
-    'location_stale_after_s' => (int) env('RIDES_LOCATION_STALE_AFTER_S', 60),
+    'location_stale_after_s' => (int) env('RIDES_LOCATION_STALE_AFTER_S', 120),
 
     // Used when no maps API key is configured.
     'fallback' => [
