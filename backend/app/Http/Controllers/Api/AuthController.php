@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\Otp\OtpService;
 use App\Services\PhoneNumber;
@@ -19,21 +20,26 @@ class AuthController extends Controller
     public function requestCode(Request $request): JsonResponse
     {
         $phone = $this->phone($request);
+
+        if (! self::codeRequired()) {
+            return response()->json(['message' => 'ok', 'phone' => $phone, 'code_required' => false]);
+        }
+
         $this->otp->issue($phone);
 
-        return response()->json(['message' => __('rides.otp_sent'), 'phone' => $phone]);
+        return response()->json(['message' => __('rides.otp_sent'), 'phone' => $phone, 'code_required' => true]);
     }
 
     public function verifyCode(Request $request): JsonResponse
     {
         $request->validate([
-            'code' => ['required', 'string', 'max:10'],
+            'code' => [self::codeRequired() ? 'required' : 'nullable', 'string', 'max:10'],
             'device_name' => ['nullable', 'string', 'max:100'],
             'name' => ['nullable', 'string', 'max:100'],
         ]);
         $phone = $this->phone($request);
 
-        if (! $this->otp->verify($phone, $request->string('code'))) {
+        if (self::codeRequired() && ! $this->otp->verify($phone, $request->string('code'))) {
             throw ValidationException::withMessages(['code' => __('rides.otp_invalid')]);
         }
 
@@ -76,6 +82,12 @@ class AuthController extends Controller
         $request->user()->currentAccessToken()->delete();
 
         return response()->json(['message' => 'ok']);
+    }
+
+    /** Admin switch: with codes off, a phone number alone signs in (testing only, until SMS is connected). */
+    private static function codeRequired(): bool
+    {
+        return (bool) Setting::get('login_code_required', true);
     }
 
     private function phone(Request $request): string

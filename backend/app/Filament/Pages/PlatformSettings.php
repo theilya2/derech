@@ -38,6 +38,7 @@ class PlatformSettings extends Page
 
         $this->form->fill([
             'private_drivers_enabled' => (bool) Setting::get('private_drivers_enabled', false),
+            'login_code_required' => (bool) Setting::get('login_code_required', true),
             'base' => $fare['base'] / 100,
             'per_km' => $fare['per_km'] / 100,
             'per_minute' => $fare['per_minute'] / 100,
@@ -50,6 +51,11 @@ class PlatformSettings extends Page
         return $schema
             ->statePath('data')
             ->components([
+                Section::make('כניסה לאפליקציות')
+                    ->description('כשהקוד כבוי, כל מי שמקליד מספר טלפון נכנס מיד לחשבון של המספר הזה, בלי אימות. מתאים רק לבדיקות, עד שיחובר שירות SMS.')
+                    ->schema([
+                        Toggle::make('login_code_required')->label('לדרוש קוד אימות בכניסה'),
+                    ]),
                 Section::make('נהגים פרטיים')
                     ->description('היום הסעה בתשלום ברכב פרטי אסורה בישראל. להפעיל רק אחרי ש"חוק אובר" ייכנס לתוקף.')
                     ->schema([
@@ -84,6 +90,7 @@ class PlatformSettings extends Page
         $data = $this->form->getState();
 
         Setting::put('private_drivers_enabled', (bool) $data['private_drivers_enabled']);
+        Setting::put('login_code_required', (bool) $data['login_code_required']);
         Setting::put('fare', [
             'base' => (int) round($data['base'] * 100),
             'per_km' => (int) round($data['per_km'] * 100),

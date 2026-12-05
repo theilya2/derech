@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Setting;
 use App\Services\Otp\OtpSender;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -71,5 +72,25 @@ class AuthTest extends TestCase
         $this->postJson('/api/v1/auth/code', ['phone' => '03-1234567'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('phone');
+    }
+
+    public function test_phone_alone_signs_in_when_codes_are_switched_off(): void
+    {
+        Setting::put('login_code_required', false);
+
+        $this->postJson('/api/v1/auth/code', ['phone' => '0501234567'])
+            ->assertOk()
+            ->assertJsonPath('code_required', false);
+        $this->assertNull($this->sentCode);
+
+        $this->postJson('/api/v1/auth/verify', ['phone' => '0501234567'])
+            ->assertOk()
+            ->assertJsonPath('user.phone', '+972501234567');
+    }
+
+    public function test_codes_are_required_by_default(): void
+    {
+        $this->postJson('/api/v1/auth/code', ['phone' => '0501234567'])->assertJsonPath('code_required', true);
+        $this->postJson('/api/v1/auth/verify', ['phone' => '0501234567'])->assertUnprocessable();
     }
 }
