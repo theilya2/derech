@@ -10,6 +10,7 @@ import { I18nManager } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { UpdatingScreen } from '@/components/UpdatingScreen';
+import { VersionTag } from '@/components/VersionTag';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { APP_VARIANT } from '@/lib/config';
 import { useAppUpdate } from '@/lib/useAppUpdate';
@@ -40,6 +41,7 @@ function Root() {
     <>
       <StatusBar style={dark ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: dark ? colors.night : colors.ground } }} />
+      <VersionTag dark={dark} />
     </>
   );
 }
