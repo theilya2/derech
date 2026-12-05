@@ -47,6 +47,12 @@ export default function DriverHome() {
   useEffect(() => {
     if (!online) return;
     let sub: Location.LocationSubscription | null = null;
+    let last: Location.LocationObject | null = null;
+    const send = (p: Location.LocationObject) =>
+      api.driverLocation(p.coords.latitude, p.coords.longitude, p.coords.heading).catch(() => null);
+    // A driver waiting in place (e.g. at a taxi rank) sends no movement updates,
+    // and the server stops offering rides to stale locations. Re-send every 20 s.
+    const heartbeat = setInterval(() => { if (last) send(last); }, 20000);
     (async () => {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
@@ -56,12 +62,16 @@ export default function DriverHome() {
       sub = await Location.watchPositionAsync(
         { accuracy: Location.Accuracy.High, timeInterval: 4000, distanceInterval: 10 },
         (p) => {
+          last = p;
           setMe({ lat: p.coords.latitude, lng: p.coords.longitude });
-          api.driverLocation(p.coords.latitude, p.coords.longitude, p.coords.heading).catch(() => null);
+          send(p);
         },
       );
     })();
-    return () => sub?.remove();
+    return () => {
+      clearInterval(heartbeat);
+      sub?.remove();
+    };
   }, [online]);
 
   // Offers: socket first, polling as a fallback.
@@ -77,6 +87,11 @@ export default function DriverHome() {
   usePolling(() => setNow(Date.now()), 500, !!offer);
 
   const secondsLeft = expiresAt ? Math.max(0, Math.ceil((expiresAt - now) / 1000)) : 0;
+  // Length of the offer window, for the countdown bar (the server decides it).
+  const [offerTotal, setOfferTotal] = useState(30);
+  useEffect(() => {
+    if (expiresAt) setOfferTotal(Math.max(1, Math.ceil((expiresAt - Date.now()) / 1000)));
+  }, [expiresAt]);
   useEffect(() => {
     if (offer && expiresAt && secondsLeft === 0) setOffer(null);
   }, [offer, expiresAt, secondsLeft]);
@@ -184,7 +199,7 @@ export default function DriverHome() {
               style={{ height: 120, borderRadius: radius.l, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
               <T w="black" size={26}>קבל נסיעה</T>
               <View style={{ width: 200, height: 6, borderRadius: 3, backgroundColor: 'rgba(18,18,18,0.2)', overflow: 'hidden' }}>
-                <View style={{ width: `${(secondsLeft / 15) * 100}%`, height: 6, backgroundColor: colors.ink }} />
+                <View style={{ width: `${Math.min(100, (secondsLeft / offerTotal) * 100)}%`, height: 6, backgroundColor: colors.ink }} />
               </View>
               <T w="bold" size={14}>{secondsLeft} שניות</T>
             </Pressable>

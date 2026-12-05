@@ -119,7 +119,7 @@ class RideFlowTest extends TestCase
         Sanctum::actingAs(User::factory()->create());
         $rideId = $this->postJson('/api/v1/rides', $this->trip)->json('data.id');
 
-        $this->travel(20)->seconds();
+        $this->travel(config('rides.offer_timeout_s') + 5)->seconds();
         // Keep both drivers' locations fresh.
         Driver::query()->update(['location_updated_at' => now()]);
 

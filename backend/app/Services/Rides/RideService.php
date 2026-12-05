@@ -2,6 +2,7 @@
 
 namespace App\Services\Rides;
 
+use App\Enums\PaymentMethod;
 use App\Enums\RideStatus;
 use App\Events\RideUpdated;
 use App\Models\Ride;
@@ -140,5 +141,10 @@ class RideService
             : $ride->estimated_duration_s;
 
         $ride->final_fare = $this->fares->calculate($ride->estimated_distance_m, $durationS);
+
+        // Cash is handed to the driver at the end of the ride.
+        if ($ride->payment_method === PaymentMethod::Cash) {
+            $ride->payment_status = 'paid';
+        }
     }
 }

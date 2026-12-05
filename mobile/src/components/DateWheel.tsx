@@ -60,10 +60,12 @@ type Props = {
   toYear: number;
   /** Pick only a year (e.g. the car's model year). */
   yearOnly?: boolean;
+  /** Where the wheels start when empty, in years from today (e.g. -1 for a past date). */
+  initialYearsFromNow?: number;
 };
 
 /** A date field that opens day / month / year wheels instead of typing. */
-export function DateWheel({ label, value, onChange, fromYear, toYear, yearOnly }: Props) {
+export function DateWheel({ label, value, onChange, fromYear, toYear, yearOnly, initialYearsFromNow = 0 }: Props) {
   const [open, setOpen] = useState(false);
   const years = useMemo(() => Array.from({ length: toYear - fromYear + 1 }, (_, i) => fromYear + i), [fromYear, toYear]);
 
@@ -71,7 +73,7 @@ export function DateWheel({ label, value, onChange, fromYear, toYear, yearOnly }
     const m = value?.match(/^(\d{4})(?:-(\d{2})-(\d{2}))?$/);
     if (m) return { y: +m[1], m: m[2] ? +m[2] : 1, d: m[3] ? +m[3] : 1 };
     const now = new Date();
-    const y = Math.min(Math.max(now.getFullYear(), fromYear), toYear);
+    const y = Math.min(Math.max(now.getFullYear() + initialYearsFromNow, fromYear), toYear);
     return { y, m: now.getMonth() + 1, d: now.getDate() };
   };
   const [sel, setSel] = useState(initial);
