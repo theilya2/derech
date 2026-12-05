@@ -2,47 +2,32 @@
 
 namespace App\Services\Otp;
 
-use App\Mail\OtpCodeMail;
 use App\Models\OtpCode;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Hash;
 
 class OtpService
 {
     public function __construct(private OtpSender $sender) {}
 
-    /** Send a code to a normalized phone number, or to an email address. */
-    public function issue(string $to): void
+    public function issue(string $phone): void
     {
-        OtpCode::where('destination', $to)->whereNull('used_at')->delete();
+        OtpCode::where('phone', $phone)->whereNull('used_at')->delete();
 
         $length = (int) config('rides.otp.length');
         $code = str_pad((string) random_int(0, 10 ** $length - 1), $length, '0', STR_PAD_LEFT);
 
         OtpCode::create([
-            'destination' => $to,
+            'phone' => $phone,
             'code_hash' => Hash::make($code),
             'expires_at' => now()->addSeconds((int) config('rides.otp.ttl_s')),
         ]);
 
-        if (str_contains($to, '@')) {
-            // Codes also go to the log while email delivery is being set up.
-            logger()->info("OTP for {$to}: {$code}");
-            try {
-                Mail::to($to)->send(new OtpCodeMail($code));
-            } catch (\Throwable $e) {
-                report($e);
-                throw ValidationException::withMessages(['email' => __('rides.otp_mail_failed')]);
-            }
-        } else {
-            $this->sender->send($to, $code);
-        }
+        $this->sender->send($phone, $code);
     }
 
-    public function verify(string $to, string $code): bool
+    public function verify(string $phone, string $code): bool
     {
-        $otp = OtpCode::where('destination', $to)
+        $otp = OtpCode::where('phone', $phone)
             ->whereNull('used_at')
             ->where('expires_at', '>', now())
             ->latest('id')

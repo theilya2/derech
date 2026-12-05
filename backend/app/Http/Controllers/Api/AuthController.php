@@ -18,13 +18,10 @@ class AuthController extends Controller
 
     public function requestCode(Request $request): JsonResponse
     {
-        [$field, $to] = $this->destination($request);
-        $this->otp->issue($to);
+        $phone = $this->phone($request);
+        $this->otp->issue($phone);
 
-        return response()->json([
-            'message' => __($field === 'email' ? 'rides.otp_sent_email' : 'rides.otp_sent'),
-            $field => $to,
-        ]);
+        return response()->json(['message' => __('rides.otp_sent'), 'phone' => $phone]);
     }
 
     public function verifyCode(Request $request): JsonResponse
@@ -34,20 +31,19 @@ class AuthController extends Controller
             'device_name' => ['nullable', 'string', 'max:100'],
             'name' => ['nullable', 'string', 'max:100'],
         ]);
-        [$field, $to] = $this->destination($request);
+        $phone = $this->phone($request);
 
-        if (! $this->otp->verify($to, $request->string('code'))) {
+        if (! $this->otp->verify($phone, $request->string('code'))) {
             throw ValidationException::withMessages(['code' => __('rides.otp_invalid')]);
         }
 
-        $user = User::firstOrCreate([$field => $to], ['role' => UserRole::Passenger, 'name' => $request->input('name')]);
+        $user = User::firstOrCreate(['phone' => $phone], ['role' => UserRole::Passenger, 'name' => $request->input('name')]);
 
         if ($user->isBlocked()) {
-            throw ValidationException::withMessages([$field => __('rides.account_blocked')]);
+            throw ValidationException::withMessages(['phone' => __('rides.account_blocked')]);
         }
 
-        $verified = "{$field}_verified_at";
-        $user->forceFill([$verified => $user->{$verified} ?? now()])->save();
+        $user->forceFill(['phone_verified_at' => $user->phone_verified_at ?? now()])->save();
 
         return response()->json([
             'token' => $user->createToken($request->input('device_name', 'mobile'))->plainTextToken,
@@ -80,22 +76,6 @@ class AuthController extends Controller
         $request->user()->currentAccessToken()->delete();
 
         return response()->json(['message' => 'ok']);
-    }
-
-    /**
-     * Where the code goes: ['phone', '+9725…'] or ['email', 'a@b.com'].
-     *
-     * @return array{0: 'phone'|'email', 1: string}
-     */
-    private function destination(Request $request): array
-    {
-        if ($request->filled('email')) {
-            $request->validate(['email' => ['required', 'email', 'max:150']]);
-
-            return ['email', mb_strtolower(trim($request->string('email')))];
-        }
-
-        return ['phone', $this->phone($request)];
     }
 
     private function phone(Request $request): string
