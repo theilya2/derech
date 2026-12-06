@@ -1,20 +1,20 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { View } from 'react-native';
+import { useRef, useState, type ComponentRef } from 'react';
+import { ActivityIndicator, Keyboard, Pressable, TextInput, View } from 'react-native';
 import MapView from 'react-native-maps';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { T } from '@/components/T';
-import { addressFor, useMyLocation } from '@/lib/location';
+import { addressFor, searchAddress, useMyLocation } from '@/lib/location';
 import { mapsEnabled } from '@/lib/maps';
 import { setSaved, type SavedKind } from '@/lib/places';
 import type { LatLng } from '@/lib/types';
-import { colors, radius } from '@/theme';
+import { colors, fonts, radius } from '@/theme';
 
 /**
- * Choose a destination by moving the map under a fixed pin.
- * (Address search comes with the Google Places key.)
+ * Choose a destination: type an address and pick a match, or move the map
+ * under the fixed pin.
  */
 export default function Pick() {
   const { save } = useLocalSearchParams<{ save?: SavedKind }>();
@@ -22,6 +22,29 @@ export default function Pick() {
   const [center, setCenter] = useState<LatLng | null>(null);
   const [address, setAddress] = useState<string | null>(null);
   const start = location ?? { lat: 32.0853, lng: 34.7818 };
+  const map = useRef<ComponentRef<typeof MapView>>(null);
+  const skipNextMove = useRef(false);
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<{ lat: number; lng: number; address: string }[] | null>(null);
+  const [searching, setSearching] = useState(false);
+
+  async function search() {
+    Keyboard.dismiss();
+    setSearching(true);
+    setResults(await searchAddress(query));
+    setSearching(false);
+  }
+
+  function choose(r: { lat: number; lng: number; address: string }) {
+    setCenter({ lat: r.lat, lng: r.lng });
+    setAddress(r.address);
+    setResults(null);
+    setQuery(r.address);
+    if (map.current) {
+      skipNextMove.current = true; // keep the label the passenger chose
+      map.current.animateToRegion({ latitude: r.lat, longitude: r.lng, latitudeDelta: 0.008, longitudeDelta: 0.008 }, 400);
+    }
+  }
 
   async function confirm() {
     const p = center ?? start;
@@ -33,10 +56,12 @@ export default function Pick() {
   return (
     <View style={{ flex: 1 }}>
       {mapsEnabled ? <MapView
+        ref={map}
         style={{ flex: 1 }}
         initialRegion={{ latitude: start.lat, longitude: start.lng, latitudeDelta: 0.02, longitudeDelta: 0.02 }}
         showsUserLocation
         onRegionChangeComplete={async (r) => {
+          if (skipNextMove.current) { skipNextMove.current = false; return; }
           const p = { lat: r.latitude, lng: r.longitude };
           setCenter(p);
           setAddress(await addressFor(p));
@@ -46,12 +71,44 @@ export default function Pick() {
         <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: colors.lime, borderWidth: 4, borderColor: colors.ink }} />
         <View style={{ width: 4, height: 16, backgroundColor: colors.ink, alignSelf: 'center' }} />
       </View>
+      <SafeAreaView edges={['top']} style={{ position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 16, paddingTop: 8, gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card, borderRadius: 28, paddingHorizontal: 8, height: 56, gap: 6,
+          shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, elevation: 4 }}>
+          <TextInput
+            value={query}
+            onChangeText={(v) => { setQuery(v); setResults(null); }}
+            onSubmitEditing={search}
+            returnKeyType="search"
+            placeholder="הקלד כתובת: רחוב, מספר ועיר"
+            placeholderTextColor={colors.muted}
+            accessibilityLabel="חיפוש כתובת"
+            style={{ flex: 1, height: 56, paddingHorizontal: 12, fontFamily: fonts.medium, fontSize: 16, color: colors.ink, textAlign: 'right' }}
+          />
+          <Pressable accessibilityRole="button" accessibilityLabel="חפש" onPress={search} disabled={query.trim().length < 2}
+            style={{ height: 44, paddingHorizontal: 16, borderRadius: 22, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center', opacity: query.trim().length < 2 ? 0.4 : 1 }}>
+            {searching ? <ActivityIndicator color="#FFFFFF" /> : <T w="bold" size={15} color="#FFFFFF">חפש</T>}
+          </Pressable>
+        </View>
+        {results && (
+          <View style={{ backgroundColor: colors.card, borderRadius: radius.m, overflow: 'hidden', elevation: 4 }}>
+            {results.length === 0 ? (
+              <T size={15} color={colors.muted} style={{ padding: 16 }}>לא מצאנו את הכתובת. נסו להוסיף מספר בית ועיר.</T>
+            ) : results.map((r, i) => (
+              <Pressable key={`${r.lat},${r.lng}`} accessibilityRole="button" onPress={() => choose(r)}
+                style={{ padding: 16, borderTopWidth: i ? 1 : 0, borderTopColor: colors.soft }}>
+                <T w="medium" size={16}>{r.address}</T>
+              </Pressable>
+            ))}
+          </View>
+        )}
+      </SafeAreaView>
+
       <SafeAreaView edges={['bottom']} style={{ position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: colors.ground, borderTopLeftRadius: radius.l, borderTopRightRadius: radius.l, padding: 16, gap: 14 }}>
         <View style={{ gap: 2, paddingHorizontal: 4 }}>
           <T size={14} color={colors.muted}>{save === 'home' ? 'הכתובת של הבית' : save === 'work' ? 'הכתובת של העבודה' : 'היעד'}</T>
-          <T w="black" size={24}>{address ?? (mapsEnabled ? 'הזז את המפה אל היעד' : 'המיקום הנוכחי שלך')}</T>
+          <T w="black" size={24}>{address ?? (mapsEnabled ? 'הקלד כתובת או הזז את המפה' : 'הקלד כתובת למעלה')}</T>
         </View>
-        <Button title={save ? 'שמור והמשך' : 'זה היעד'} variant="lime" onPress={confirm} height={64} />
+        <Button title={save ? 'שמור והמשך' : 'זה היעד'} variant="lime" onPress={confirm} height={64} disabled={!mapsEnabled && !center} />
         <Button title="חזרה" variant="ghost" onPress={() => router.back()} height={48} />
       </SafeAreaView>
     </View>
