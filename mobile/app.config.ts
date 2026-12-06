@@ -34,6 +34,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     extra: {
       ...config.extra,
+      // Expo strips android.config from the runtime config, so the app can't see
+      // the key itself. Pass only whether this build has one (never the key).
+      mapsEnabled: !!process.env.GOOGLE_MAPS_ANDROID_KEY,
       eas: { projectId: '0baa386f-8242-4c6e-8438-6e6f79f19c30' },
     },
   };
