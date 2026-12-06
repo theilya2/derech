@@ -8,6 +8,7 @@ use App\Events\RideUpdated;
 use App\Models\Ride;
 use App\Models\RideRating;
 use App\Models\User;
+use App\Services\Billing\DriverBilling;
 use App\Services\Bidding\Bidding;
 use App\Services\Dispatch\Dispatcher;
 use App\Services\Geo\Point;
@@ -22,6 +23,7 @@ class RideService
         private FareCalculator $fares,
         private Dispatcher $dispatcher,
         private Bidding $bidding,
+        private DriverBilling $billing,
     ) {}
 
     /** @return array{distance_m:int, duration_s:int, fare:int, currency:string} */
@@ -88,6 +90,10 @@ class RideService
             default => null,
         };
         $ride->save();
+
+        if ($to === RideStatus::Completed) {
+            $this->billing->chargeCommission($ride);
+        }
 
         RideUpdated::dispatch($ride);
 

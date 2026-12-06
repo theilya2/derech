@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 
 import { API_URL } from './config';
-import type { Bid, DriverProfile, OpenRide, Place, Quote, Ride, User } from './types';
+import type { Bid, BillingEntry, DriverBilling, DriverProfile, OpenRide, Place, Quote, Ride, User } from './types';
 
 const TOKEN_KEY = 'derech.token';
 
@@ -102,5 +102,6 @@ export const api = {
     request<One<Ride>>('POST', `/driver/rides/${id}/status`, { status }),
   driverCancel: (id: number, reason?: string) => request<One<Ride>>('POST', `/driver/rides/${id}/cancel`, { reason }),
   driverRate: (id: number, stars: number) => request('POST', `/driver/rides/${id}/rate`, { stars }),
+  driverBilling: () => request<One<DriverBilling & { entries: BillingEntry[] }>>('GET', '/driver/billing'),
   driverEarnings: () => request<{ today: number; today_rides: number; week: number; week_rides: number }>('GET', '/driver/earnings'),
 };

@@ -43,6 +43,7 @@ Route::prefix('v1')->group(function () {
             Route::get('rides/current', [DriverController::class, 'current']);
             Route::get('rides', [DriverController::class, 'history']);
             Route::get('earnings', [DriverController::class, 'earnings']);
+            Route::get('billing', [DriverController::class, 'billing']);
             Route::post('rides/{ride}/accept', [DriverController::class, 'accept']);
             Route::post('rides/{ride}/decline', [DriverController::class, 'decline']);
             Route::post('rides/{ride}/status', [DriverController::class, 'advance']);
