@@ -64,6 +64,7 @@ class RideService
             'estimated_fare' => $quote['fare'],
             'payment_method' => $data['payment_method'] ?? 'cash',
             'scheduled_at' => $scheduledAt,
+            'vehicle_type' => $data['vehicle_type'] ?? 'taxi',
         ]);
 
         if (config('rides.matching') === 'bids' || $scheduledAt) {

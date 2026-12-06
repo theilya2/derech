@@ -24,6 +24,8 @@ class RideController extends Controller
         return response()->json($this->rides->quote($request->pickup(), $request->dropoff()) + [
             // Earliest booking ahead, so the app's time picker matches the server's rule.
             'schedule_min_ahead_min' => \App\Services\Rides\DriverBreach::scheduleLockHours() * 60 + 30,
+            // Lets the app offer "רכב פרטי" only when the admin switched it on.
+            'private_drivers_enabled' => (bool) \App\Models\Setting::get('private_drivers_enabled', false),
         ]);
     }
 

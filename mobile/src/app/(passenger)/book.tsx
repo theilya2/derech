@@ -20,6 +20,8 @@ export default function Book() {
   const [pickupAddress, setPickupAddress] = useState<string | null>(null);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [payment, setPayment] = useState<'cash' | 'bit'>('cash');
+  const [vehicle, setVehicle] = useState<'taxi' | 'private'>('taxi');
+  const privateOn = quote?.private_drivers_enabled === true;
   const [scheduledAt, setScheduledAt] = useState<Date | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +37,7 @@ export default function Book() {
     setBusy(true);
     setError(null);
     try {
-      const res = await api.requestRide({ ...location, address: pickupAddress }, dropoff, payment, scheduledAt?.toISOString());
+      const res = await api.requestRide({ ...location, address: pickupAddress }, dropoff, payment, scheduledAt?.toISOString(), privateOn ? vehicle : 'taxi');
       router.replace({ pathname: '/ride', params: { id: String(res.data.id) } });
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'אין חיבור לשרת');
@@ -72,16 +74,30 @@ export default function Book() {
         </View>
 
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <View style={{ flex: 1, borderRadius: radius.m, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.card, padding: 14, gap: 8 }}>
-            <T w="black" size={17}>מונית</T>
-            <T w="black" size={28}>{quote ? shekels(quote.fare) : '…'}</T>
-            <T size={13} color={colors.muted}>משוער · הנהגים יציעו מחיר ותבחר</T>
-          </View>
-          <View accessibilityState={{ disabled: true }} style={{ flex: 1, borderRadius: radius.m, borderWidth: 1, borderStyle: 'dashed', borderColor: '#B9B5AD', padding: 14, gap: 8 }}>
-            <T w="black" size={17} color={colors.muted}>רכב פרטי</T>
-            <T w="bold" size={20} color={colors.muted}>בקרוב</T>
-            <T size={13} color={colors.muted}>כשהחוק יאפשר</T>
-          </View>
+          {(['taxi', 'private'] as const).map((v) => {
+            const available = v === 'taxi' || privateOn;
+            const chosen = available && (privateOn ? vehicle : 'taxi') === v;
+            return (
+              <Pressable key={v} accessibilityRole="radio" accessibilityState={{ checked: chosen, disabled: !available }}
+                disabled={!available} onPress={() => setVehicle(v)}
+                style={{ flex: 1, borderRadius: radius.m, padding: 14, gap: 8,
+                  borderWidth: chosen ? 2 : 1, borderStyle: available ? 'solid' : 'dashed',
+                  borderColor: chosen ? colors.ink : '#B9B5AD', backgroundColor: chosen ? colors.card : 'transparent' }}>
+                <T w="black" size={17} color={available ? colors.ink : colors.muted}>{v === 'taxi' ? 'מונית' : 'רכב פרטי'}</T>
+                {available ? (
+                  <>
+                    <T w="black" size={28}>{quote ? shekels(quote.fare) : '…'}</T>
+                    <T size={13} color={colors.muted}>משוער · הנהגים יציעו מחיר ותבחר</T>
+                  </>
+                ) : (
+                  <>
+                    <T w="bold" size={20} color={colors.muted}>בקרוב</T>
+                    <T size={13} color={colors.muted}>כשהחוק יאפשר</T>
+                  </>
+                )}
+              </Pressable>
+            );
+          })}
         </View>
 
         <WhenPicker value={scheduledAt} onChange={setScheduledAt} minAheadMin={quote?.schedule_min_ahead_min ?? 390} />

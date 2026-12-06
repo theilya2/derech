@@ -18,7 +18,7 @@ class Ride extends Model
     protected $fillable = [
         'passenger_id', 'pickup_lat', 'pickup_lng', 'pickup_address',
         'dropoff_lat', 'dropoff_lng', 'dropoff_address',
-        'estimated_distance_m', 'estimated_duration_s', 'estimated_fare', 'payment_method', 'scheduled_at',
+        'estimated_distance_m', 'estimated_duration_s', 'estimated_fare', 'payment_method', 'scheduled_at', 'vehicle_type',
     ];
 
     protected $attributes = [

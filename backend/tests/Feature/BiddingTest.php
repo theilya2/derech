@@ -284,6 +284,28 @@ class BiddingTest extends TestCase
         $this->assertSame('paid', $ride->payment_status);
     }
 
+    public function test_passenger_chooses_taxi_or_private_car(): void
+    {
+        $taxi = Driver::factory()->onlineAt(32.0760, 34.7750)->create();
+        $private = Driver::factory()->onlineAt(32.0760, 34.7750)->create(['type' => 'private']);
+        $passenger = User::factory()->create();
+        Sanctum::actingAs($passenger);
+
+        // Off by default: no private option, and private drivers see nothing.
+        $this->postJson('/api/v1/rides/estimate', $this->trip)->assertJsonPath('private_drivers_enabled', false);
+        $this->postJson('/api/v1/rides', $this->trip + ['vehicle_type' => 'private'])->assertUnprocessable();
+
+        Setting::put('private_drivers_enabled', true);
+        $this->postJson('/api/v1/rides/estimate', $this->trip)->assertJsonPath('private_drivers_enabled', true);
+        $rideId = $this->book($passenger, ['vehicle_type' => 'private']);
+
+        Sanctum::actingAs($private->user);
+        $this->getJson('/api/v1/driver/open-rides')->assertJsonPath('data.0.id', $rideId);
+        Sanctum::actingAs($taxi->user);
+        $this->getJson('/api/v1/driver/open-rides')->assertJsonCount(0, 'data');
+        $this->postJson("/api/v1/driver/rides/{$rideId}/bid", ['amount' => 4000])->assertUnprocessable();
+    }
+
     /** @return array{0:int, 1:Driver} */
     private function chosenRide(?Driver $d = null): array
     {

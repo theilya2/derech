@@ -26,6 +26,7 @@ class RideResource extends JsonResource
             'arrive_by' => $this->arrive_by?->toIso8601String(),
             'currency' => $this->currency,
             'payment_method' => $this->payment_method->value,
+            'vehicle_type' => $this->vehicle_type,
             'payment_status' => $this->payment_status,
             'driver' => $this->whenLoaded('driver', fn () => $this->driver ? new DriverResource($this->driver) : null),
             'passenger' => $this->whenLoaded('passenger', fn () => [
