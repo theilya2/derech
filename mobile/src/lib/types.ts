@@ -83,7 +83,7 @@ export type Ride = {
   cancelled_by: string | null;
 };
 
-export type Quote = { distance_m: number; duration_s: number; fare: number; currency: string; schedule_min_ahead_min?: number };
+export type Quote = { distance_m: number; duration_s: number; fare: number; currency: string; schedule_min_ahead_min?: number; private_drivers_enabled?: boolean };
 
 /** A driver's price offer, as the passenger sees it. */
 export type Bid = {

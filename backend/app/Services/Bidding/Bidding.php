@@ -45,9 +45,15 @@ class Bidding
         $drivers = $ride->scheduled_at
             ? Driver::query()->dispatchable()->get() // booked rides go to every available driver
             : $this->driversNear(new Point($ride->pickup_lat, $ride->pickup_lng));
-        foreach ($drivers as $driver) {
+        foreach ($drivers->filter(fn (Driver $d) => self::fits($ride, $d)) as $driver) {
             RideBidRequested::dispatch($ride, $driver);
         }
+    }
+
+    /** Whether the driver's vehicle is what the passenger asked for (null = any). */
+    public static function fits(Ride $ride, Driver $driver): bool
+    {
+        return $ride->vehicle_type === null || $ride->vehicle_type === $driver->type->value;
     }
 
     /** A driver's reach in meters: their own choice, else the platform default. 0 = all rides. */
@@ -100,6 +106,7 @@ class Bidding
             ->oldest('id')
             ->limit(50)
             ->get()
+            ->filter(fn (Ride $r) => self::fits($r, $driver))
             ->filter(fn (Ride $r) => $r->scheduled_at !== null
                 || ($freeNow && $me && ($radius <= 0 || $me->distanceTo(new Point($r->pickup_lat, $r->pickup_lng)) <= $radius)))
             ->values();
