@@ -184,6 +184,19 @@ export default function DriverHome() {
       {error && <T w="medium" color="#FF8A80" style={{ paddingHorizontal: 20, paddingTop: 12 }}>{error}</T>}
 
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
+        {profile.billing?.enabled && (
+          <Pressable accessibilityRole="button" onPress={() => router.push('/billing')}
+            style={{ backgroundColor: profile.billing.blocked ? '#3A1F1F' : colors.nightCard, borderRadius: radius.m, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T w="bold" size={14} color={profile.billing.blocked ? '#FF8A80' : '#FFFFFF'}>
+                {profile.billing.blocked ? 'החשבון עצור עד לתשלום לדרך' : profile.billing.balance > 0 ? 'לתשלום לדרך' : 'החשבון מול דרך'}
+              </T>
+              <T size={12} color={colors.nightMuted}>לפירוט ואיך משלמים ›</T>
+            </View>
+            <T w="black" size={20} color={profile.billing.balance > 0 ? '#FF8A80' : colors.lime}>{shekels(Math.abs(profile.billing.balance))}</T>
+          </Pressable>
+        )}
+
         {profile.warnings_count > 0 && (
           <View style={{ backgroundColor: '#3A1F1F', borderRadius: radius.m, padding: 12 }}>
             <T w="bold" size={14} color="#FF8A80">יש לך {profile.warnings_count} אזהרות. בעוד אזהרה החשבון יושעה.</T>

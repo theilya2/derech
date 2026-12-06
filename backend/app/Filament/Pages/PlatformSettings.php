@@ -5,7 +5,9 @@ namespace App\Filament\Pages;
 use App\Models\Setting;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use App\Services\Billing\DriverBilling;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -45,6 +47,11 @@ class PlatformSettings extends Page
             'breach_late_min' => \App\Services\Rides\DriverBreach::lateMin(),
             'breach_warnings_to_suspend' => \App\Services\Rides\DriverBreach::warningsToSuspend(),
             'schedule_lock_hours' => \App\Services\Rides\DriverBreach::scheduleLockHours(),
+            'driver_billing_enabled' => DriverBilling::enabled(),
+            'driver_subscription' => DriverBilling::subscription() / 100,
+            'driver_commission_percent' => DriverBilling::commissionPercent(),
+            'driver_debt_limit' => DriverBilling::debtLimit() / 100,
+            'driver_pay_instructions' => DriverBilling::payInstructions(),
             'base' => $fare['base'] / 100,
             'per_km' => $fare['per_km'] / 100,
             'per_minute' => $fare['per_minute'] / 100,
@@ -77,6 +84,16 @@ class PlatformSettings extends Page
                         TextInput::make('breach_late_min')->label('לא סימן "הגעתי" אחרי')->numeric()->integer()->minValue(5)->suffix('דקות')->required(),
                         TextInput::make('breach_warnings_to_suspend')->label('אזהרות עד השעיה')->numeric()->integer()->minValue(1)->maxValue(10)->required(),
                         TextInput::make('schedule_lock_hours')->label('הזמנה מראש: הצעות וביטול עד')->numeric()->integer()->minValue(1)->maxValue(48)->suffix('שעות לפני')->required(),
+                    ]),
+                Section::make('גבייה מנהגים')
+                    ->description('הנוסעים משלמים לנהג ישירות, לכן לכל נהג יש חשבון: המנוי והעמלה נרשמים אצלו כחוב, ואתם רושמים תשלום כשהנהג משלם לכם (בעמוד "נהגים", כפתור "רישום תשלום"). כל עוד הגבייה כבויה לא נרשם שום חיוב. העמלה נרשמת בסוף כל נסיעה. המנוי נרשם ב־1 לכל חודש, החל מהחודש הבא אחרי ההפעלה, ולנהג חדש מהחודש שאחרי האישור שלו.')
+                    ->columns(2)
+                    ->schema([
+                        Toggle::make('driver_billing_enabled')->label('לגבות מנהגים')->columnSpanFull(),
+                        TextInput::make('driver_subscription')->label('מנוי חודשי (0 = בלי מנוי)')->numeric()->minValue(0)->prefix('₪')->required(),
+                        TextInput::make('driver_commission_percent')->label('עמלה מכל נסיעה (0 = בלי עמלה)')->numeric()->minValue(0)->maxValue(100)->step(0.5)->suffix('%')->required(),
+                        TextInput::make('driver_debt_limit')->label('תקרת חוב: מעליה הנהג לא יכול לעבוד (0 = בלי תקרה)')->numeric()->minValue(0)->prefix('₪')->required(),
+                        Textarea::make('driver_pay_instructions')->label('איך הנהג משלם לכם (יופיע באפליקציית הנהג)')->placeholder('לדוגמה: העברה בביט למספר ... עם שם הנהג')->rows(3)->maxLength(500)->columnSpanFull(),
                     ]),
                 Section::make('נהגים פרטיים')
                     ->description('היום הסעה בתשלום ברכב פרטי אסורה בישראל. להפעיל רק אחרי ש"חוק אובר" ייכנס לתוקף.')
@@ -118,6 +135,11 @@ class PlatformSettings extends Page
         foreach (['breach_cancel_after_min', 'breach_late_min', 'breach_warnings_to_suspend', 'schedule_lock_hours'] as $key) {
             Setting::put($key, (int) $data[$key]);
         }
+        DriverBilling::setEnabled((bool) $data['driver_billing_enabled']);
+        Setting::put('driver_subscription', (int) round($data['driver_subscription'] * 100));
+        Setting::put('driver_commission_percent', (float) $data['driver_commission_percent']);
+        Setting::put('driver_debt_limit', (int) round($data['driver_debt_limit'] * 100));
+        Setting::put('driver_pay_instructions', trim((string) ($data['driver_pay_instructions'] ?? '')));
         Setting::put('fare', [
             'base' => (int) round($data['base'] * 100),
             'per_km' => (int) round($data['per_km'] * 100),

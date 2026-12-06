@@ -23,6 +23,7 @@ class DriverProfileResource extends DriverResource
             'insurance_expires_at' => $this->insurance_expires_at?->toDateString(),
             'has_license_photos' => $this->license_front_path !== null && $this->license_back_path !== null,
             'admin_note' => $this->admin_note,
+            'billing' => \App\Http\Controllers\Api\DriverController::billingSummary($this->resource, app(\App\Services\Billing\DriverBilling::class)),
         ];
     }
 }

@@ -19,4 +19,5 @@ return [
     'driver_not_approved' => 'Your account is still waiting for approval',
     'offer_gone' => 'This offer is no longer available',
     'not_a_driver' => 'This account is not registered as a driver',
+    'driver_owes' => 'You owe the platform more than the limit. Pay to go online again',
 ];

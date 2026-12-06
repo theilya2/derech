@@ -47,6 +47,17 @@ class Driver extends Model
         return $this->hasMany(Ride::class);
     }
 
+    public function charges(): HasMany
+    {
+        return $this->hasMany(DriverCharge::class);
+    }
+
+    /** What the driver owes the platform, in agorot (negative = credit). */
+    public function balance(): int
+    {
+        return (int) $this->charges()->sum('amount');
+    }
+
     public function activeRide(): ?Ride
     {
         return $this->rides()->activeNow()->latest('id')->first();

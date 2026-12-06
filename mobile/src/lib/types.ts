@@ -35,6 +35,30 @@ export type DriverProfile = DriverPublic & {
   ride_radius_km: number;
   ride_radius_is_default: boolean;
   warnings_count: number;
+  billing?: DriverBilling;
+};
+
+/** The driver's account with the platform (subscription + commission), agorot. */
+export type DriverBilling = {
+  enabled: boolean;
+  /** What the driver owes; negative = credit. */
+  balance: number;
+  subscription: number;
+  commission_percent: number;
+  debt_limit: number;
+  /** Over the debt limit: can't go online or offer prices. */
+  blocked: boolean;
+  pay_instructions: string;
+};
+
+export type BillingEntry = {
+  id: number;
+  type: 'subscription' | 'commission' | 'payment' | 'adjustment';
+  label: string;
+  amount: number;
+  note: string | null;
+  ride_id: number | null;
+  created_at: string;
 };
 
 export type Ride = {

@@ -12,6 +12,7 @@ use App\Http\Resources\DriverProfileResource;
 use App\Http\Resources\RideResource;
 use App\Models\Driver;
 use App\Models\Ride;
+use App\Services\Billing\DriverBilling;
 use App\Services\Bidding\Bidding;
 use App\Services\Dispatch\Dispatcher;
 use App\Services\Rides\DriverBreach;
@@ -30,6 +31,7 @@ class DriverController extends Controller
         private RideService $rides,
         private Bidding $bidding,
         private DriverBreach $breach,
+        private DriverBilling $billing,
     ) {}
 
     /** Sign up as a driver (or update a pending/rejected application). */
@@ -109,6 +111,9 @@ class DriverController extends Controller
         if ($data['online'] && ! $driver->isApproved()) {
             throw ValidationException::withMessages(['driver' => __('rides.driver_not_approved')]);
         }
+        if ($data['online'] && $this->billing->isBlocked($driver)) {
+            throw ValidationException::withMessages(['driver' => __('rides.driver_owes')]);
+        }
 
         $driver->forceFill(['is_online' => $data['online']])->save();
 
@@ -172,7 +177,11 @@ class DriverController extends Controller
     public function bid(Request $request, Ride $ride): JsonResponse
     {
         $data = $request->validate(['amount' => ['required', 'integer', 'min:500', 'max:500000']]);
-        $bid = $this->bidding->bid($ride, $this->driver($request), $data['amount']);
+        $driver = $this->driver($request);
+        if ($this->billing->isBlocked($driver)) {
+            throw ValidationException::withMessages(['ride' => __('rides.driver_owes')]);
+        }
+        $bid = $this->bidding->bid($ride, $driver, $data['amount']);
 
         return response()->json(['data' => ['id' => $bid->id, 'amount' => $bid->amount]]);
     }
@@ -269,6 +278,40 @@ class DriverController extends Controller
             'week_rides' => (clone $completed)->where('completed_at', '>=', now()->subDays(7))->count(),
             'currency' => config('rides.currency'),
         ]);
+    }
+
+    /** The driver's account with the platform: what they owe and the latest lines. */
+    public function billing(Request $request): JsonResponse
+    {
+        $driver = $this->driver($request);
+
+        return response()->json([
+            'data' => self::billingSummary($driver, $this->billing) + [
+                'entries' => $driver->charges()->latest('id')->limit(100)->get()->map(fn ($c) => [
+                    'id' => $c->id,
+                    'type' => $c->type,
+                    'label' => \App\Models\DriverCharge::TYPES[$c->type] ?? $c->type,
+                    'amount' => $c->amount,
+                    'note' => $c->note,
+                    'ride_id' => $c->ride_id,
+                    'created_at' => $c->created_at?->toIso8601String(),
+                ]),
+            ],
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    public static function billingSummary(Driver $driver, DriverBilling $billing): array
+    {
+        return [
+            'enabled' => DriverBilling::enabled(),
+            'balance' => $driver->balance(),
+            'subscription' => DriverBilling::subscription(),
+            'commission_percent' => DriverBilling::commissionPercent(),
+            'debt_limit' => DriverBilling::debtLimit(),
+            'blocked' => $billing->isBlocked($driver),
+            'pay_instructions' => DriverBilling::payInstructions(),
+        ];
     }
 
     private function driver(Request $request): Driver
