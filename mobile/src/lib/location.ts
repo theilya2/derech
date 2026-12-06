@@ -39,3 +39,20 @@ export async function addressFor(p: LatLng): Promise<string | null> {
     return null;
   }
 }
+
+/** Typed address -> up to 5 matching places in Israel, labelled in Hebrew. */
+export async function searchAddress(query: string): Promise<{ lat: number; lng: number; address: string }[]> {
+  const q = query.trim();
+  if (q.length < 2) return [];
+  try {
+    const hits = (await Location.geocodeAsync(/ישראל|israel/i.test(q) ? q : `${q}, ישראל`)).slice(0, 5);
+    const places = await Promise.all(hits.map(async (h) => {
+      const p = { lat: h.latitude, lng: h.longitude };
+      return { ...p, address: (await addressFor(p)) ?? q };
+    }));
+    // Drop duplicates that resolve to the same label.
+    return places.filter((p, i) => places.findIndex((o) => o.address === p.address) === i);
+  } catch {
+    return [];
+  }
+}
