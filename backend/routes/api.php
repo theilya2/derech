@@ -12,13 +12,13 @@ Route::prefix('v1')->group(function () {
         Route::post('auth/verify', [AuthController::class, 'verifyCode']);
     });
 
-    Route::middleware(['auth:sanctum', EnsureNotBlocked::class])->group(function () {
+    Route::middleware(['auth:sanctum', EnsureNotBlocked::class, 'throttle:api'])->group(function () {
         Route::get('me', [AuthController::class, 'me']);
         Route::patch('me', [AuthController::class, 'update']);
         Route::post('auth/logout', [AuthController::class, 'logout']);
 
         // Passenger
-        Route::post('rides/estimate', [RideController::class, 'estimate']);
+        Route::post('rides/estimate', [RideController::class, 'estimate'])->middleware('throttle:30,1');
         Route::get('rides/current', [RideController::class, 'current']);
         Route::get('rides', [RideController::class, 'index']);
         Route::get('rides/upcoming', [RideController::class, 'upcoming']);
@@ -30,7 +30,7 @@ Route::prefix('v1')->group(function () {
         Route::post('rides/{ride}/bids/{bid}/accept', [RideController::class, 'chooseBid']);
 
         // Driver
-        Route::post('driver/apply', [DriverController::class, 'apply']);
+        Route::post('driver/apply', [DriverController::class, 'apply'])->middleware('throttle:10,60');
         Route::prefix('driver')->group(function () {
             Route::get('me', [DriverController::class, 'me']);
             Route::post('online', [DriverController::class, 'setOnline']);

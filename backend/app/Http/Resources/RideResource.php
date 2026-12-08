@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\RideStatus;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -28,10 +29,14 @@ class RideResource extends JsonResource
             'payment_method' => $this->payment_method->value,
             'vehicle_type' => $this->vehicle_type,
             'payment_status' => $this->payment_status,
-            'driver' => $this->whenLoaded('driver', fn () => $this->driver ? new DriverResource($this->driver) : null),
+            // The driver's live position only while they are on the way or driving.
+            'driver' => $this->whenLoaded('driver', fn () => $this->driver
+                ? (new DriverResource($this->driver))->withLocation(in_array($this->status, [RideStatus::Accepted, RideStatus::Arrived, RideStatus::InProgress], true))
+                : null),
+            // Drivers who are only looking at an open ride don't get the passenger's number.
             'passenger' => $this->whenLoaded('passenger', fn () => [
                 'name' => $this->passenger->name,
-                'phone' => $this->passenger->phone,
+                'phone' => $this->driver_id ? $this->passenger->phone : null,
                 'rating' => $this->passenger->rating_avg,
             ]),
             'accepted_at' => $this->accepted_at?->toIso8601String(),

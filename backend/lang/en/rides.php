@@ -15,6 +15,7 @@ return [
     'cannot_cancel' => 'The ride cannot be cancelled at this stage',
     'rate_after_complete' => 'You can rate only after the ride is completed',
     'already_rated' => 'You already rated this ride',
+    'driver_suspended' => 'Your driver account is suspended. Please contact support',
     'already_driver' => 'You are already an approved driver',
     'driver_not_approved' => 'Your account is still waiting for approval',
     'offer_gone' => 'This offer is no longer available',
