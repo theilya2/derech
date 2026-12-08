@@ -21,7 +21,7 @@ class AuthController extends Controller
     {
         $phone = $this->phone($request);
 
-        if (! self::codeRequired()) {
+        if (! self::codeRequired($phone)) {
             return response()->json(['message' => 'ok', 'phone' => $phone, 'code_required' => false]);
         }
 
@@ -32,14 +32,14 @@ class AuthController extends Controller
 
     public function verifyCode(Request $request): JsonResponse
     {
+        $phone = $this->phone($request);
         $request->validate([
-            'code' => [self::codeRequired() ? 'required' : 'nullable', 'string', 'max:10'],
+            'code' => [self::codeRequired($phone) ? 'required' : 'nullable', 'string', 'max:10'],
             'device_name' => ['nullable', 'string', 'max:100'],
             'name' => ['nullable', 'string', 'max:100'],
         ]);
-        $phone = $this->phone($request);
 
-        if (self::codeRequired() && ! $this->otp->verify($phone, $request->string('code'))) {
+        if (self::codeRequired($phone) && ! $this->otp->verify($phone, $request->string('code'))) {
             throw ValidationException::withMessages(['code' => __('rides.otp_invalid')]);
         }
 
@@ -84,10 +84,14 @@ class AuthController extends Controller
         return response()->json(['message' => 'ok']);
     }
 
-    /** Admin switch: with codes off, a phone number alone signs in (testing only, until SMS is connected). */
-    private static function codeRequired(): bool
+    /**
+     * Admin switch: with codes off, a phone number alone signs in (testing only, until SMS is connected).
+     * Admin accounts always need a code.
+     */
+    private static function codeRequired(string $phone): bool
     {
-        return (bool) Setting::get('login_code_required', true);
+        return (bool) Setting::get('login_code_required', true)
+            || User::where('phone', $phone)->where('role', UserRole::Admin->value)->exists();
     }
 
     private function phone(Request $request): string

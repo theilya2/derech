@@ -43,6 +43,10 @@ class DriverController extends Controller
         if ($existing && $existing->isApproved()) {
             throw ValidationException::withMessages(['driver' => __('rides.already_driver')]);
         }
+        // A suspended driver can't reset their own status by applying again.
+        if ($existing && $existing->status === DriverStatus::Suspended) {
+            throw ValidationException::withMessages(['driver' => __('rides.driver_suspended')]);
+        }
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],

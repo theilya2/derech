@@ -17,7 +17,8 @@ class RideBidResource extends JsonResource
             'amount' => $bid->amount,
             'distance_m' => $this->resource['distance_m'],
             'eta_s' => $this->resource['eta_s'],
-            'driver' => new DriverResource($bid->driver),
+            // The phone number is shared only with the driver the passenger picks.
+            'driver' => (new DriverResource($bid->driver))->withPhone(false),
             'updated_at' => $bid->updated_at?->toIso8601String(),
         ];
     }

@@ -15,6 +15,7 @@ return [
     'cannot_cancel' => 'אי אפשר לבטל את הנסיעה בשלב הזה',
     'rate_after_complete' => 'אפשר לדרג רק אחרי שהנסיעה הסתיימה',
     'already_rated' => 'כבר דירגת את הנסיעה הזו',
+    'driver_suspended' => 'חשבון הנהג שלך מושעה. יש לפנות לתמיכה',
     'already_driver' => 'אתה כבר נהג מאושר',
     'driver_not_approved' => 'החשבון שלך עדיין ממתין לאישור',
     'offer_gone' => 'ההצעה כבר לא זמינה',
