@@ -43,6 +43,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   });
 
   const data = await res.json().catch(() => ({}));
+  if (res.status === 429) throw new ApiError('יותר מדי ניסיונות. נסו שוב בעוד כמה דקות', 429);
   if (!res.ok) {
     const errors = (data?.errors ?? {}) as Record<string, string[]>;
     const first = Object.values(errors)[0]?.[0];
@@ -55,9 +56,11 @@ type One<T> = { data: T };
 type Maybe<T> = { data: T | null };
 
 export const api = {
-  requestCode: (phone: string) => request<{ phone: string; code_required?: boolean }>('POST', '/auth/code', { phone }),
-  verifyCode: (phone: string, code: string | undefined, name?: string) =>
-    request<{ token: string; user: User; is_new: boolean }>('POST', '/auth/verify', { phone, code, name, device_name: 'mobile' }),
+  register: (phone: string, name: string, password: string) =>
+    request<{ token: string; user: User; is_new: boolean }>('POST', '/auth/register', { phone, name, password, device_name: 'mobile' }),
+  login: (phone: string, password: string) =>
+    request<{ token: string; user: User; is_new: boolean }>('POST', '/auth/login', { phone, password, device_name: 'mobile' }),
+  changePassword: (current_password: string, password: string) => request('POST', '/me/password', { current_password, password }),
   me: () => request<One<User>>('GET', '/me'),
   updateMe: (data: Partial<Pick<User, 'name'>> & { fcm_token?: string }) => request<One<User>>('PATCH', '/me', data),
   logout: () => request('POST', '/auth/logout'),

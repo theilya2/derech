@@ -152,6 +152,7 @@ export default function DriverHome() {
         </T>
         <View style={{ marginTop: 'auto', gap: 10 }}>
           {!pending && <Button title={profile ? 'עדכון פרטים' : 'הרשמה כנהג'} variant="lime" onPress={() => router.push('/apply')} height={64} />}
+          <Button title="שינוי סיסמה" variant="nightGhost" onPress={() => router.push('/password')} height={44} />
           <Button title="יציאה" variant="nightGhost" onPress={signOut} height={48} />
         </View>
       </SafeAreaView>
@@ -277,6 +278,8 @@ export default function DriverHome() {
             ))}
           </View>
         )}
+
+        <Button title="שינוי סיסמה" variant="nightGhost" onPress={() => router.push('/password')} height={44} />
       </ScrollView>
     </SafeAreaView>
   );

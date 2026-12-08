@@ -49,6 +49,25 @@ class UsersTable
                         }
                         Notification::make()->title($blocking ? 'המשתמש נחסם' : 'החסימה הוסרה')->send();
                     }),
+                // Forgotten password: a new one-time password to read out to the user over the phone.
+                Action::make('resetPassword')
+                    ->label('איפוס סיסמה')
+                    ->icon('heroicon-o-key')
+                    ->color('warning')
+                    ->hidden(fn (User $u) => $u->id === auth()->id())
+                    ->requiresConfirmation()
+                    ->modalDescription('תיווצר סיסמה חדשה, והמשתמש יתנתק מכל המכשירים. ודאו קודם שזה באמת בעל המספר (למשל, שהוא מתקשר מהמספר הזה).')
+                    ->action(function (User $record) {
+                        $password = (string) random_int(1000000000, 9999999999);
+                        $record->update(['password' => $password]);
+                        $record->tokens()->delete();
+                        Notification::make()
+                            ->title('הסיסמה החדשה: '.$password)
+                            ->body('מסרו אותה למשתמש, ובקשו ממנו להחליף אותה באפליקציה (בתפריט: שינוי סיסמה).')
+                            ->persistent()
+                            ->success()
+                            ->send();
+                    }),
                 EditAction::make()->label('עריכה'),
             ]);
     }

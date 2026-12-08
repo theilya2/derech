@@ -40,7 +40,6 @@ class PlatformSettings extends Page
 
         $this->form->fill([
             'private_drivers_enabled' => (bool) Setting::get('private_drivers_enabled', false),
-            'login_code_required' => (bool) Setting::get('login_code_required', true),
             'bid_radius_km' => (float) Setting::get('bid_radius_km', config('rides.bid_radius_km')),
             'bid_window_s' => (int) Setting::get('bid_window_s', config('rides.bid_window_s')),
             'breach_cancel_after_min' => \App\Services\Rides\DriverBreach::cancelAfterMin(),
@@ -64,11 +63,6 @@ class PlatformSettings extends Page
         return $schema
             ->statePath('data')
             ->components([
-                Section::make('כניסה לאפליקציות')
-                    ->description('כשהקוד כבוי, כל מי שמקליד מספר טלפון נכנס מיד לחשבון של המספר הזה, בלי אימות. מתאים רק לבדיקות, עד שיחובר שירות SMS.')
-                    ->schema([
-                        Toggle::make('login_code_required')->label('לדרוש קוד אימות בכניסה'),
-                    ]),
                 Section::make('הצעות מחיר מנהגים')
                     ->description('כל נהג בוחר באפליקציה אם לקבל את כל הנסיעות או רק ברדיוס שלו. הרדיוס כאן הוא ברירת המחדל לנהגים שעוד לא בחרו (0 = כל הנסיעות). הזמנה מראש נשלחת תמיד לכל הנהגים.')
                     ->columns(2)
@@ -129,7 +123,6 @@ class PlatformSettings extends Page
         $data = $this->form->getState();
 
         Setting::put('private_drivers_enabled', (bool) $data['private_drivers_enabled']);
-        Setting::put('login_code_required', (bool) $data['login_code_required']);
         Setting::put('bid_radius_km', (float) $data['bid_radius_km']);
         Setting::put('bid_window_s', (int) $data['bid_window_s']);
         foreach (['breach_cancel_after_min', 'breach_late_min', 'breach_warnings_to_suspend', 'schedule_lock_hours'] as $key) {
