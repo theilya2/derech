@@ -3,11 +3,8 @@
 namespace Tests\Feature;
 
 use App\Enums\DriverStatus;
-use App\Enums\UserRole;
 use App\Models\Driver;
-use App\Models\Setting;
 use App\Models\User;
-use App\Services\Otp\OtpSender;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Laravel\Sanctum\Sanctum;
@@ -21,39 +18,6 @@ class SecurityTest extends TestCase
         'pickup' => ['lat' => 32.0753, 'lng' => 34.7748, 'address' => 'דיזנגוף סנטר'],
         'dropoff' => ['lat' => 32.0745, 'lng' => 34.7920, 'address' => 'עזריאלי'],
     ];
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $this->app->instance(OtpSender::class, new class implements OtpSender
-        {
-            public function send(string $phone, string $code): void {}
-        });
-    }
-
-    public function test_admin_accounts_always_need_a_code(): void
-    {
-        Setting::put('login_code_required', false);
-        User::factory()->create(['phone' => '+972501112233', 'role' => UserRole::Admin]);
-
-        $this->postJson('/api/v1/auth/code', ['phone' => '0501112233'])->assertJsonPath('code_required', true);
-        $this->postJson('/api/v1/auth/verify', ['phone' => '0501112233'])->assertUnprocessable();
-    }
-
-    public function test_phone_rate_limit_counts_every_spelling_of_a_number(): void
-    {
-        $spellings = ['0501234567', '050-1234567', '+972501234567', '972 50 123 4567', '00501234567'];
-        $statuses = [];
-        for ($i = 0; $i < 12; $i++) {
-            // A new client address each time, so only the per-phone limit applies.
-            $statuses[] = $this->withServerVariables(['REMOTE_ADDR' => "10.0.0.{$i}"])
-                ->postJson('/api/v1/auth/code', ['phone' => $spellings[$i % count($spellings)]])
-                ->status();
-        }
-
-        $this->assertSame(10, count(array_filter($statuses, fn ($s) => $s === 200)));
-        $this->assertSame(429, end($statuses));
-    }
 
     public function test_open_ride_hides_the_passenger_phone_until_a_driver_is_chosen(): void
     {
@@ -142,5 +106,20 @@ class SecurityTest extends TestCase
             ->assertHeader('X-Content-Type-Options', 'nosniff')
             ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
             ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    }
+
+    public function test_admin_can_reset_a_forgotten_password(): void
+    {
+        $user = User::factory()->create(['phone' => '+972501112233', 'password' => 'old-password-1']);
+        $user->createToken('mobile');
+        $admin = User::factory()->create(['role' => \App\Enums\UserRole::Admin, 'password' => 'admin-pass-123', 'email' => 'a@example.test']);
+
+        \Livewire\Livewire::actingAs($admin)
+            ->test(\App\Filament\Resources\Users\Pages\ListUsers::class)
+            ->callTableAction('resetPassword', $user);
+
+        $user->refresh();
+        $this->assertFalse(\Illuminate\Support\Facades\Hash::check('old-password-1', $user->password));
+        $this->assertSame(0, $user->tokens()->count());
     }
 }

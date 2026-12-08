@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
@@ -10,47 +10,34 @@ import { useAuth } from '@/lib/auth';
 import { APP_VARIANT } from '@/lib/config';
 import { colors, fonts, radius } from '@/theme';
 
+const MIN_PASSWORD = 8;
+
 export default function Login() {
   const { signIn } = useAuth();
   const dark = APP_VARIANT === 'driver';
   const fg = dark ? '#FFFFFF' : colors.ink;
-  const [step, setStep] = useState<'phone' | 'code'>('phone');
+  const muted = dark ? colors.nightMuted : colors.muted;
+  const [mode, setMode] = useState<'login' | 'register'>('login');
   const [phone, setPhone] = useState('');
-  const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [forgot, setForgot] = useState(false);
 
   const input = {
     height: 64, borderRadius: radius.m, backgroundColor: dark ? colors.nightCard : colors.card,
     paddingHorizontal: 20, fontFamily: fonts.bold, fontSize: 22, color: fg, textAlign: 'right' as const,
   };
 
-  async function sendCode() {
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await api.requestCode(phone);
-      if (res.code_required === false) {
-        // Codes are switched off in the admin settings: sign straight in.
-        const v = await api.verifyCode(phone, undefined);
-        await signIn(v.token, v.user);
-        router.replace('/');
-        return;
-      }
-      setStep('code');
-    } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'אין חיבור לשרת');
-    } finally {
-      setBusy(false);
-    }
-  }
+  const registering = mode === 'register';
+  const ready = phone.length >= 9 && password.length >= (registering ? MIN_PASSWORD : 1) && (!registering || name.trim().length > 0);
 
-  async function verify() {
+  async function submit() {
     setBusy(true);
     setError(null);
     try {
-      const res = await api.verifyCode(phone, code, name || undefined);
+      const res = registering ? await api.register(phone, name.trim(), password) : await api.login(phone, password);
       await signIn(res.token, res.user);
       router.replace('/');
     } catch (e) {
@@ -60,62 +47,76 @@ export default function Login() {
     }
   }
 
+  function switchMode() {
+    setMode(registering ? 'login' : 'register');
+    setError(null);
+    setForgot(false);
+  }
+
   return (
     <SafeAreaView style={{ flex: 1 }}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, padding: 20, gap: 16 }}>
-        <View style={{ marginTop: 40, gap: 6 }}>
-          <T w="medium" size={16} color={dark ? colors.nightMuted : colors.muted}>{dark ? 'דרך לנהגים' : 'דרך'}</T>
-          <T w="black" size={40} color={fg} style={{ lineHeight: 44 }}>{step === 'phone' ? 'מה המספר שלך?' : 'הקוד ששלחנו'}</T>
-        </View>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 20, gap: 16 }} keyboardShouldPersistTaps="handled">
+          <View style={{ marginTop: 40, gap: 6 }}>
+            <T w="medium" size={16} color={muted}>{dark ? 'דרך לנהגים' : 'דרך'}</T>
+            <T w="black" size={40} color={fg} style={{ lineHeight: 44 }}>{registering ? 'נעים להכיר' : 'כניסה'}</T>
+          </View>
 
-        {step === 'phone' ? (
+          {registering && (
+            <TextInput
+              value={name}
+              onChangeText={setName}
+              placeholder="השם שלך"
+              placeholderTextColor={muted}
+              autoComplete="name"
+              accessibilityLabel="שם"
+              style={[input, { fontSize: 18, fontFamily: fonts.medium }]}
+            />
+          )}
           <TextInput
             value={phone}
             onChangeText={setPhone}
             placeholder="050-1234567"
-            placeholderTextColor={dark ? colors.nightMuted : colors.muted}
+            placeholderTextColor={muted}
             keyboardType="phone-pad"
             autoComplete="tel"
             accessibilityLabel="מספר טלפון"
             style={input}
           />
-        ) : (
-          <>
-            <TextInput
-              value={code}
-              onChangeText={setCode}
-              placeholder="000000"
-              placeholderTextColor={dark ? colors.nightMuted : colors.muted}
-              keyboardType="number-pad"
-              autoComplete="sms-otp"
-              textContentType="oneTimeCode"
-              maxLength={6}
-              accessibilityLabel="קוד אימות"
-              style={[input, { letterSpacing: 8, textAlign: 'center' }]}
-            />
-            <TextInput
-              value={name}
-              onChangeText={setName}
-              placeholder="איך לקרוא לך? (לא חובה)"
-              placeholderTextColor={dark ? colors.nightMuted : colors.muted}
-              accessibilityLabel="שם"
-              style={[input, { fontSize: 18, fontFamily: fonts.medium }]}
-            />
-          </>
-        )}
+          <TextInput
+            value={password}
+            onChangeText={setPassword}
+            placeholder={registering ? `בחרו סיסמה (לפחות ${MIN_PASSWORD} תווים)` : 'סיסמה'}
+            placeholderTextColor={muted}
+            secureTextEntry
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete={registering ? 'new-password' : 'current-password'}
+            textContentType={registering ? 'newPassword' : 'password'}
+            accessibilityLabel="סיסמה"
+            style={[input, { fontSize: 18 }]}
+          />
 
-        {error && <T w="medium" color={colors.danger}>{error}</T>}
-
-        <View style={{ marginTop: 'auto', gap: 10 }}>
-          {step === 'phone' ? (
-            <Button title="התחבר" variant="lime" onPress={sendCode} loading={busy} disabled={phone.length < 9} height={64} />
-          ) : (
-            <>
-              <Button title="כניסה" variant="lime" onPress={verify} loading={busy} disabled={code.length < 4} height={64} />
-              <Button title="שינוי מספר" variant={dark ? 'nightGhost' : 'ghost'} onPress={() => setStep('phone')} height={48} />
-            </>
+          {error && <T w="medium" color={colors.danger}>{error}</T>}
+          {forgot && (
+            <T size={15} color={muted}>
+              שכחתם את הסיסמה? פנו לשירות של דרך ונאפס לכם אותה. אחרי הכניסה אפשר לבחור סיסמה חדשה.
+            </T>
           )}
-        </View>
+
+          <View style={{ marginTop: 'auto', gap: 10 }}>
+            <Button title={registering ? 'הרשמה' : 'התחבר'} variant="lime" onPress={submit} loading={busy} disabled={!ready} height={64} />
+            <Button
+              title={registering ? 'כבר רשומים? כניסה' : 'פעם ראשונה? הרשמה'}
+              variant={dark ? 'nightGhost' : 'ghost'}
+              onPress={switchMode}
+              height={48}
+            />
+            {!registering && !forgot && (
+              <Button title="שכחתי סיסמה" variant={dark ? 'nightGhost' : 'ghost'} onPress={() => setForgot(true)} height={44} />
+            )}
+          </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

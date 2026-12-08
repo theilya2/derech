@@ -35,15 +35,15 @@ function api(?string $token = null)
 
 function login(string $phone, string $name): ?string
 {
-    $c = api()->post('auth/code', ['phone' => $phone]);
-    step("login $phone: request", $c->successful(), $c->body());
-    if ($c->json('code_required')) {
-        step("login $phone: code is switched off in admin", false, 'OTP is on, turn off "לדרוש קוד אימות בכניסה" to run this check');
-        return null;
+    // Test accounts get a random password each run (reset-users.php removes them afterwards).
+    $password = bin2hex(random_bytes(12));
+    \App\Models\User::where('phone', \App\Services\PhoneNumber::normalize($phone))->first()?->update(['password' => $password]);
+    $r = api()->post('auth/register', ['phone' => $phone, 'name' => $name, 'password' => $password, 'device_name' => 'e2e-check']);
+    if ($r->status() === 422) {
+        $r = api()->post('auth/login', ['phone' => $phone, 'password' => $password, 'device_name' => 'e2e-check']);
     }
-    $v = api()->post('auth/verify', ['phone' => $phone, 'name' => $name, 'device_name' => 'e2e-check']);
-    step("login $phone: token", $v->successful() && $v->json('token'), $v->body());
-    return $v->json('token');
+    step("login $phone: token", $r->successful() && $r->json('token'), $r->body());
+    return $r->json('token');
 }
 
 function finish(): never

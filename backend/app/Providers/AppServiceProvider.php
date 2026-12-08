@@ -31,11 +31,16 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Per phone, keyed on the normalized number so different spellings share one limit.
-        RateLimiter::for('otp', fn (Request $request) => [
-            Limit::perMinute(5)->by('ip:'.$request->ip()),
-            Limit::perHour(10)->by('phone:'.(PhoneNumber::normalize((string) $request->input('phone')) ?? 'invalid')),
-            Limit::perDay(20)->by('phone-day:'.(PhoneNumber::normalize((string) $request->input('phone')) ?? 'invalid')),
+        // Password guessing: per client address and per phone (every spelling of a number counts as one).
+        $phoneKey = fn (Request $request) => PhoneNumber::normalize((string) $request->input('phone')) ?? 'user:'.$request->user()?->id;
+        RateLimiter::for('login', fn (Request $request) => [
+            Limit::perMinute(20)->by('ip:'.$request->ip()),
+            Limit::perMinutes(15, 10)->by('phone:'.$phoneKey($request)),
+            Limit::perDay(50)->by('phone-day:'.$phoneKey($request)),
+        ]);
+        RateLimiter::for('register', fn (Request $request) => [
+            Limit::perHour(20)->by('ip:'.$request->ip()),
+            Limit::perHour(5)->by('phone:'.$phoneKey($request)),
         ]);
 
         // Every signed-in API call, per user.

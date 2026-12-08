@@ -7,6 +7,7 @@ return [
     'after_or_equal' => ':attribute צריך להיות היום או מאוחר יותר.',
     'before' => ':attribute צריך להיות תאריך לפני היום.',
     'before_or_equal' => ':attribute צריך להיות היום או מוקדם יותר.',
+    'different' => 'הסיסמה החדשה צריכה להיות שונה מהנוכחית.',
     'between' => [
         'numeric' => ':attribute צריך להיות בין :min ל־:max.',
         'string' => ':attribute צריך להכיל בין :min ל־:max תווים.',
@@ -61,6 +62,8 @@ return [
         'name' => 'שם מלא',
         'phone' => 'מספר טלפון',
         'code' => 'קוד',
+        'password' => 'הסיסמה',
+        'current_password' => 'הסיסמה הנוכחית',
         'type' => 'סוג נהג',
         'id_number' => 'תעודת זהות',
         'license_front' => 'צילום הצד הקדמי של הרישיון',

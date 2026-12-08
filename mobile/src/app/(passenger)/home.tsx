@@ -67,7 +67,12 @@ export default function PassengerHome() {
       <RideMap me={location} style={{ height: 250, marginHorizontal: 16, marginTop: 8, borderRadius: radius.l }} />
 
       <View style={{ paddingHorizontal: 20, paddingTop: 24, gap: 4 }}>
-        <T w="medium" size={15} color={colors.muted}>{greeting()}{user?.name ? `, ${user.name}` : ''}</T>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <T w="medium" size={15} color={colors.muted}>{greeting()}{user?.name ? `, ${user.name}` : ''}</T>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/password')} hitSlop={12}>
+            <T w="medium" size={13} color={colors.muted}>שינוי סיסמה</T>
+          </Pressable>
+        </View>
         <T w="black" size={40} style={{ lineHeight: 44 }}>לאן הפעם?</T>
         {denied && <T size={14} color={colors.danger}>צריך הרשאת מיקום כדי לאסוף אותך מהמקום שלך</T>}
       </View>
