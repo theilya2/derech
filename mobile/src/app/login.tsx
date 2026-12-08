@@ -108,7 +108,7 @@ export default function Login() {
 
         <View style={{ marginTop: 'auto', gap: 10 }}>
           {step === 'phone' ? (
-            <Button title="שלחו לי קוד" variant="lime" onPress={sendCode} loading={busy} disabled={phone.length < 9} height={64} />
+            <Button title="התחבר" variant="lime" onPress={sendCode} loading={busy} disabled={phone.length < 9} height={64} />
           ) : (
             <>
               <Button title="כניסה" variant="lime" onPress={verify} loading={busy} disabled={code.length < 4} height={64} />
