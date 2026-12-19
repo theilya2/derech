@@ -45,6 +45,13 @@ Backend checks: `cd backend && php artisan test`. Mobile checks: `cd mobile && n
 
 **Rule: never send the owner a build you haven't seen launch.** Install it on an Android emulator (or a connected phone), confirm the first screen appears, and check `adb logcat` for crashes before sharing any link.
 
+## Phone notifications
+
+- The backend sends notifications through the Expo push service (free): `App\Services\Push\Push`, queued `SendPushMessages`, ride events mapped in `App\Listeners\SendRidePushes`. Tokens live in `push_tokens` (one row per phone and app). `PUSH_ENABLED=false` turns sending off.
+- The apps register in `mobile/src/lib/push.ts` after sign-in. Android channel ids match `Push::CHANNEL_*`; the driver's `ride_requests` channel is the loud one.
+- Android needs Firebase: one Firebase project with both packages (`com.derech.app`, `com.derech.driver`). Its `google-services.json` is an EAS file environment variable `GOOGLE_SERVICES_JSON` (not in the repo), and the FCM V1 service account key is uploaded to the Expo project's credentials. Builds without them run, but get no notifications.
+- While online, the driver app reports its position in the background (`mobile/src/lib/backgroundLocation.ts`, Android foreground service), because the server offers rides only to drivers with a fresh position (`location_stale_after_s`).
+
 ## Known build pitfalls
 
 - arm64-only APKs crash on the x86_64 emulator (no x86_64 native libs). For launch checks build `passenger-emulator` / `driver-emulator` (arm64 + x86_64); the APKs sent to the owner stay arm64-only.

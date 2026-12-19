@@ -2,7 +2,7 @@
   "expo": {
     "name": "דרך",
     "slug": "derech",
-    "version": "1.0.1",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "derech",
@@ -56,6 +56,13 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "המיקום שלך משמש לאיסוף ולהצגת נהגים קרובים"
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/android-icon-monochrome.png",
+          "color": "#3A2BE0"
         }
       ],
       [

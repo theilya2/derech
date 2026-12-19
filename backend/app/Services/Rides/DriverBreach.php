@@ -8,6 +8,7 @@ use App\Events\RideUpdated;
 use App\Models\AdminAlert;
 use App\Models\Ride;
 use App\Models\Setting;
+use App\Services\Push\Push;
 
 /**
  * Drivers who break the agreement with a passenger get a warning; enough
@@ -75,6 +76,13 @@ class DriverBreach
                 'admin_note' => "החשבון הושעה אוטומטית אחרי {$driver->warnings_count} אזהרות. האחרונה: {$reason}. לבירור פנו להנהלה.",
             ])->save();
 
+            app(Push::class)->toDriver($driver->user, [
+                'title' => 'החשבון הושעה',
+                'body' => "אחרי {$driver->warnings_count} אזהרות החשבון הושעה. לבירור פנו להנהלה.",
+                'data' => ['screen' => 'driver'],
+                'channel' => Push::CHANNEL_ACCOUNT,
+            ]);
+
             AdminAlert::create([
                 'type' => 'driver_suspended',
                 'title' => "נהג הושעה: {$name}",
@@ -85,6 +93,13 @@ class DriverBreach
 
             return;
         }
+
+        app(Push::class)->toDriver($driver->user, [
+            'title' => "אזהרה {$driver->warnings_count} מתוך {$limit}",
+            'body' => "{$reason}. אחרי {$limit} אזהרות החשבון מושעה.",
+            'data' => ['screen' => 'driver'],
+            'channel' => Push::CHANNEL_ACCOUNT,
+        ]);
 
         AdminAlert::create([
             'type' => 'driver_warning',

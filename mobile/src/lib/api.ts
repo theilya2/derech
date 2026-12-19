@@ -64,6 +64,8 @@ export const api = {
   me: () => request<One<User>>('GET', '/me'),
   updateMe: (data: Partial<Pick<User, 'name'>> & { fcm_token?: string }) => request<One<User>>('PATCH', '/me', data),
   logout: () => request('POST', '/auth/logout'),
+  registerPushToken: (token: string, app: 'passenger' | 'driver') => request('POST', '/push-token', { token, app }),
+  removePushToken: (token: string) => request('DELETE', '/push-token', { token }),
 
   // Passenger
   estimate: (pickup: Place, dropoff: Place) => request<Quote>('POST', '/rides/estimate', { pickup, dropoff }),
@@ -92,7 +94,7 @@ export const api = {
   driverMe: () => request<One<DriverProfile>>('GET', '/driver/me'),
   driverOnline: (online: boolean) => request<One<DriverProfile>>('POST', '/driver/online', { online }),
   driverLocation: (lat: number, lng: number, heading?: number | null) =>
-    request('POST', '/driver/location', { lat, lng, heading: heading == null || heading < 0 ? null : Math.round(heading) % 360 }),
+    request<{ online?: boolean }>('POST', '/driver/location', { lat, lng, heading: heading == null || heading < 0 ? null : Math.round(heading) % 360 }),
   driverOpenRides: () => request<{ data: OpenRide[]; assigned_ride_id: number | null }>('GET', '/driver/open-rides'),
   driverBid: (rideId: number, amount: number) => request<One<{ id: number; amount: number }>>('POST', `/driver/rides/${rideId}/bid`, { amount }),
   driverScheduled: () => request<{ data: Ride[] }>('GET', '/driver/rides/scheduled'),

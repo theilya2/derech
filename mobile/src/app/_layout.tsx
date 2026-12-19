@@ -13,6 +13,9 @@ import { UpdatingScreen } from '@/components/UpdatingScreen';
 import { VersionTag } from '@/components/VersionTag';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { APP_VARIANT } from '@/lib/config';
+// Defines the background location task; must load before the app renders.
+import '@/lib/backgroundLocation';
+import { listenForTaps } from '@/lib/push';
 import { useAppUpdate } from '@/lib/useAppUpdate';
 import { colors } from '@/theme';
 
@@ -23,7 +26,7 @@ I18nManager.forceRTL(true);
 SplashScreen.preventAutoHideAsync();
 
 function Root() {
-  const { ready } = useAuth();
+  const { ready, user } = useAuth();
   const [fontsLoaded] = useFonts({ Heebo_400Regular, Heebo_500Medium, Heebo_700Bold, Heebo_800ExtraBold });
   const update = useAppUpdate();
   const dark = APP_VARIANT === 'driver';
@@ -33,6 +36,10 @@ function Root() {
   useEffect(() => {
     if (fontsLoaded && ((ready && update === 'done') || showUpdating)) SplashScreen.hideAsync();
   }, [ready, fontsLoaded, update, showUpdating]);
+
+  // Tapping a notification opens its screen once someone is signed in.
+  const canNavigate = !!user && ready && fontsLoaded && update === 'done';
+  useEffect(() => (canNavigate ? listenForTaps() : undefined), [canNavigate]);
 
   if (showUpdating) return <UpdatingScreen dark={dark} />;
   if (!ready || !fontsLoaded || update !== 'done') return null;

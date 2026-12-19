@@ -39,6 +39,11 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasOne(Driver::class);
     }
 
+    public function pushTokens(): HasMany
+    {
+        return $this->hasMany(PushToken::class);
+    }
+
     public function rides(): HasMany
     {
         return $this->hasMany(Ride::class, 'passenger_id');

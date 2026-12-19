@@ -12,6 +12,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
 use App\Models\DriverCharge;
 use App\Services\Billing\DriverBilling;
+use App\Services\Push\Push;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -70,6 +71,12 @@ class DriversTable
                     ->modalDescription('ודא שבדקת רישיון נהיגה, רישיון מונית וביטוח בתוקף.')
                     ->action(function (Driver $record) {
                         $record->forceFill(['status' => 'approved', 'approved_at' => now(), 'admin_note' => null, 'warnings_count' => 0])->save();
+                        app(Push::class)->toDriver($record->user, [
+                            'title' => 'החשבון אושר',
+                            'body' => 'אפשר להתחבר ולקבל נסיעות בדרך.',
+                            'data' => ['screen' => 'driver'],
+                            'channel' => Push::CHANNEL_ACCOUNT,
+                        ]);
                         Notification::make()->title('הנהג אושר')->success()->send();
                     }),
                 Action::make('payment')

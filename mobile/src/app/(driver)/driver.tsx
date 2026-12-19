@@ -1,13 +1,14 @@
 import * as Location from 'expo-location';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { T } from '@/components/T';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { startDriverBackgroundLocation, stopDriverBackgroundLocation } from '@/lib/backgroundLocation';
 import { km, minutes, payLabel, shekels, when } from '@/lib/format';
 import { usePolling } from '@/lib/usePolling';
 import { usePrivateEvent } from '@/lib/realtime';
@@ -70,6 +71,20 @@ export default function DriverHome() {
       sub?.remove();
     };
   }, [online]);
+
+  // Keep reporting the position while online, also with the app closed or on
+  // the ride screen, so new ride requests (and their notifications) keep coming.
+  const approved = profile?.status === 'approved';
+  const [backgroundDenied, setBackgroundDenied] = useState(false);
+  useEffect(() => {
+    if (!approved) return;
+    if (online) {
+      startDriverBackgroundLocation().then((r) => setBackgroundDenied(r === 'denied'));
+    } else {
+      stopDriverBackgroundLocation();
+      setBackgroundDenied(false);
+    }
+  }, [online, approved]);
 
   // Rides open for price offers: socket nudges, polling as the source of truth.
   const [openRides, setOpenRides] = useState<OpenRide[]>([]);
@@ -195,6 +210,14 @@ export default function DriverHome() {
               <T size={12} color={colors.nightMuted}>לפירוט ואיך משלמים ›</T>
             </View>
             <T w="black" size={20} color={profile.billing.balance > 0 ? '#FF8A80' : colors.lime}>{shekels(Math.abs(profile.billing.balance))}</T>
+          </Pressable>
+        )}
+
+        {online && backgroundDenied && (
+          <Pressable accessibilityRole="button" onPress={() => Linking.openSettings()}
+            style={{ backgroundColor: '#3A1F1F', borderRadius: radius.m, padding: 12, gap: 2 }}>
+            <T w="bold" size={14} color="#FF8A80">כשהאפליקציה סגורה לא יגיעו אליך נסיעות</T>
+            <T size={12} color={colors.nightMuted}>צריך לאשר מיקום "כל הזמן" בהגדרות של האפליקציה ›</T>
           </Pressable>
         )}
 

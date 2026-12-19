@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    // Phone notifications through the Expo push service (free). The access token
+    // is optional: set it only if "enhanced security for push" is on at expo.dev.
+    'expo_push' => [
+        'enabled' => (bool) env('PUSH_ENABLED', true),
+        'url' => env('EXPO_PUSH_URL', 'https://exp.host/--/api/v2/push/send'),
+        'access_token' => env('EXPO_ACCESS_TOKEN'),
+    ],
+
 ];

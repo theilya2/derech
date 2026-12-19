@@ -140,7 +140,9 @@ class DriverController extends Controller
             DriverLocationUpdated::dispatch($ride->id, $driver);
         }
 
-        return response()->json(['message' => 'ok']);
+        // The app stops reporting in the background once the driver is offline
+        // (e.g. suspended from the admin panel).
+        return response()->json(['message' => 'ok', 'online' => (bool) $driver->is_online || (bool) $ride]);
     }
 
     /** The offer waiting for this driver, if any (fallback when a socket event was missed). */

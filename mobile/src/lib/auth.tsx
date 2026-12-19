@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { router } from 'expo-router';
 
 import { api, loadToken, saveToken } from './api';
+import { registerForPush, unregisterPush } from './push';
+import { stopDriverBackgroundLocation } from './backgroundLocation';
 import { resetRealtime } from './realtime';
 import type { User } from './types';
 
@@ -35,6 +37,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })();
   }, [refresh]);
 
+  // Register this phone for notifications whenever someone is signed in.
+  useEffect(() => {
+    if (user) registerForPush();
+  }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const value = useMemo<AuthState>(() => ({
     ready,
     user,
@@ -45,6 +52,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(u);
     },
     signOut: async () => {
+      await stopDriverBackgroundLocation();
+      await unregisterPush();
       try {
         await api.logout();
       } catch {
