@@ -5,6 +5,7 @@ import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
+import { DriverNumber } from '@/components/DriverNumber';
 import { T } from '@/components/T';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -150,6 +151,7 @@ export default function DriverHome() {
         <T size={16} color={colors.nightMuted}>
           {pending ? 'נעדכן אותך כשהמסמכים יאושרו.' : profile?.admin_note ?? 'מלאו פרטי רישיון ורכב, ואחרי אישור תוכלו לקבל נסיעות.'}
         </T>
+        {profile?.driver_number && <DriverNumber number={profile.driver_number} />}
         <View style={{ marginTop: 'auto', gap: 10 }}>
           {!pending && <Button title={profile ? 'עדכון פרטים' : 'הרשמה כנהג'} variant="lime" onPress={() => router.push('/apply')} height={64} />}
           <Button title="שינוי סיסמה" variant="nightGhost" onPress={() => router.push('/password')} height={44} />
@@ -279,6 +281,7 @@ export default function DriverHome() {
           </View>
         )}
 
+        {profile.driver_number && <DriverNumber number={profile.driver_number} />}
         <Button title="שינוי סיסמה" variant="nightGhost" onPress={() => router.push('/password')} height={44} />
       </ScrollView>
     </SafeAreaView>

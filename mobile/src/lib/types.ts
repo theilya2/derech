@@ -28,6 +28,8 @@ export type DriverPublic = {
 
 export type DriverProfile = DriverPublic & {
   status: 'pending' | 'approved' | 'rejected' | 'suspended';
+  /** Permanent number for contacting us; null for licensed taxis. */
+  driver_number?: string | null;
   is_online: boolean;
   admin_note: string | null;
   has_license_photos?: boolean;

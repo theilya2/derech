@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Drivers\Schemas;
 
 use App\Enums\Labels;
+use App\Models\Driver;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -21,6 +22,8 @@ class DriverForm
                 Section::make('סטטוס')->columns(2)->schema([
                     Select::make('status')->label('סטטוס')->options(Labels::DRIVER_STATUS)->required(),
                     Select::make('type')->label('סוג נהג')->options(Labels::DRIVER_TYPE)->required(),
+                    TextInput::make('driver_number')->label('מספר נהג (קבוע)')->disabled()->dehydrated(false)
+                        ->visible(fn (?Driver $record) => $record?->driver_number !== null),
                     Textarea::make('admin_note')->label('הערה לנהג')->columnSpanFull(),
                 ])->columnSpanFull(),
                 Section::make('רישיונות')->schema([
