@@ -20,6 +20,27 @@ class Driver extends Model
         'plate_number', 'insurance_expires_at', 'admin_note', 'license_front_path', 'license_back_path',
     ];
 
+    protected static function booted(): void
+    {
+        // Every non-taxi driver gets a permanent number, whichever way the record is saved.
+        // It is given once and kept, even if the driver later becomes a licensed taxi.
+        static::saving(function (Driver $driver) {
+            if ($driver->type === DriverType::Private && $driver->driver_number === null) {
+                $driver->driver_number = self::newDriverNumber();
+            }
+        });
+    }
+
+    /** Random rather than sequential, so a misheard digit rarely matches another driver. */
+    private static function newDriverNumber(): string
+    {
+        do {
+            $number = (string) random_int(100000, 999999);
+        } while (self::where('driver_number', $number)->exists());
+
+        return $number;
+    }
+
     protected function casts(): array
     {
         return [

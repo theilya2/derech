@@ -29,6 +29,7 @@ class DriversTable
             ->columns([
                 TextColumn::make('user.name')->label('שם')->searchable(),
                 TextColumn::make('user.phone')->label('טלפון')->searchable()->extraAttributes(['dir' => 'ltr']),
+                TextColumn::make('driver_number')->label('מספר נהג')->searchable()->copyable()->placeholder('—'),
                 TextColumn::make('type')->label('סוג')
                     ->formatStateUsing(fn ($state) => Labels::DRIVER_TYPE[Labels::value($state)] ?? $state)
                     ->badge()->color('gray'),
