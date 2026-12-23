@@ -18,7 +18,7 @@ export function showDate(v?: string) {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
 }
 
-export function Column({ items, index, onChange, light, flex = 1 }: { items: string[]; index: number; onChange: (i: number) => void; light?: boolean; flex?: number }) {
+export function Column({ items, index, onChange, flex = 1 }: { items: string[]; index: number; onChange: (i: number) => void; flex?: number }) {
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
   useEffect(() => {
     ref.current?.scrollTo({ y: index * ITEM, animated: false });
@@ -43,7 +43,7 @@ export function Column({ items, index, onChange, light, flex = 1 }: { items: str
       >
         {items.map((label, i) => (
           <Pressable key={label + i} onPress={() => onChange(i)} style={{ height: ITEM, alignItems: 'center', justifyContent: 'center' }}>
-            <T w={i === index ? 'bold' : 'regular'} size={i === index ? 20 : 17} color={i === index ? (light ? colors.ink : '#FFFFFF') : (light ? colors.muted : colors.nightMuted)} style={{ textAlign: 'center' }}>{label}</T>
+            <T w={i === index ? 'bold' : 'regular'} size={i === index ? 20 : 17} color={i === index ? colors.text : colors.muted} style={{ textAlign: 'center' }}>{label}</T>
           </Pressable>
         ))}
       </ScrollView>
@@ -84,31 +84,31 @@ export function DateWheel({ label, value, onChange, fromYear, toYear, yearOnly, 
 
   return (
     <View style={{ gap: 6 }}>
-      <T w="medium" size={14} color={colors.nightMuted}>{label}</T>
+      <T w="medium" size={14} color={colors.muted}>{label}</T>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
         onPress={() => { setSel(initial()); setOpen(true); }}
-        style={{ height: 56, borderRadius: radius.s, backgroundColor: colors.nightCard, paddingHorizontal: 16, justifyContent: 'center' }}
+        style={{ height: 56, borderRadius: radius.s, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 16, justifyContent: 'center' }}
       >
-        <T w="medium" size={17} color={value ? '#FFFFFF' : colors.nightLine}>
+        <T w="medium" size={17} color={value ? colors.text : colors.muted}>
           {value ? (yearOnly ? value : showDate(value)) : yearOnly ? 'בחירת שנה' : 'בחירת תאריך'}
         </T>
       </Pressable>
 
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' }} onPress={() => setOpen(false)} />
-        <View style={{ backgroundColor: colors.night, borderTopLeftRadius: radius.l, borderTopRightRadius: radius.l, padding: 20, gap: 16 }}>
-          <T w="black" size={22} color="#FFFFFF">{label}</T>
+        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' }} onPress={() => setOpen(false)} />
+        <View style={{ backgroundColor: colors.card, borderTopWidth: 1, borderColor: colors.line, borderTopLeftRadius: radius.l, borderTopRightRadius: radius.l, padding: 20, gap: 16 }}>
+          <T w="black" size={22}>{label}</T>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: ITEM * ((VISIBLE - 1) / 2), height: ITEM, borderRadius: radius.s, backgroundColor: colors.nightCard }} />
+            <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: ITEM * ((VISIBLE - 1) / 2), height: ITEM, borderRadius: radius.s, backgroundColor: colors.raised }} />
             {!yearOnly && <Column items={days} index={day - 1} onChange={(i) => setSel((s) => ({ ...s, d: i + 1 }))} />}
             {!yearOnly && <Column items={MONTHS} index={sel.m - 1} onChange={(i) => setSel((s) => ({ ...s, m: i + 1 }))} />}
             <Column items={years.map(String)} index={years.indexOf(sel.y)} onChange={(i) => setSel((s) => ({ ...s, y: years[i] }))} />
           </View>
           <Button
             title="אישור"
-            variant="lime"
+            variant="primary"
             height={56}
             onPress={() => { onChange(yearOnly ? String(sel.y) : `${sel.y}-${pad(sel.m)}-${pad(day)}`); setOpen(false); }}
           />

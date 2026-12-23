@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
-    "@expo-google-fonts/heebo": "^0.4.2",
+    "@expo-google-fonts/rubik": "^0.4.2",
     "@expo/ui": "~58.1.0",
     "@react-native-community/netinfo": "12.0.1",
     "expo": "~58.1.1",

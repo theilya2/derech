@@ -13,7 +13,7 @@ A ride-hailing app for Israel, in Hebrew (RTL). Original product, own name and d
 
 - Native mobile apps first (not a web app): a passenger app and a driver app from one codebase.
 - Nationwide launch with licensed taxis only. Private drivers are built in but switched off (admin setting `private_drivers_enabled`) until the "Uber law" passes in Israel.
-- Approved design ("version 2"): indigo `#3A2BE0`, lime `#C8F25C`, ink `#121212`, ground `#F3F1EC`, Heebo font, RTL, controls in the thumb zone, slide to book, big countdown and ride stage bar, dark driver app with a huge accept button.
+- Approved design ("version 3", 2026-12-23, replaces version 2): one dark look for both apps, in the style of paygate.bio but our own. Ground `#05080F`, cards `#0E1118` with thin borders, text `#F1F5F9`, muted `#94A3B8`, one accent as a pink-to-cyan gradient (`#D97CF9` → `#5DD4F2`) with a soft glow, Rubik font (heavy headings), dark Google map style, small pill tags above headings, gentle rise-in animations that respect reduced motion. RTL, controls in the thumb zone, slide to book, big countdown and ride stage bar. Tokens live in `mobile/src/theme.ts`.
 
 ## Layout
 

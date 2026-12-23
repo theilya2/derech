@@ -6,16 +6,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { T } from '@/components/T';
 import { api, ApiError } from '@/lib/api';
-import { APP_VARIANT } from '@/lib/config';
 import { colors, fonts, radius } from '@/theme';
 
 const MIN_PASSWORD = 8;
 
 /** Change password (also how a user replaces a password the admin reset for them). */
 export default function ChangePassword() {
-  const dark = APP_VARIANT === 'driver';
-  const fg = dark ? '#FFFFFF' : colors.ink;
-  const muted = dark ? colors.nightMuted : colors.muted;
+  const fg = colors.text;
+  const muted = colors.muted;
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [busy, setBusy] = useState(false);
@@ -23,7 +21,7 @@ export default function ChangePassword() {
   const [done, setDone] = useState(false);
 
   const input = {
-    height: 64, borderRadius: radius.m, backgroundColor: dark ? colors.nightCard : colors.card,
+    height: 64, borderRadius: radius.m, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line,
     paddingHorizontal: 20, fontFamily: fonts.bold, fontSize: 18, color: fg, textAlign: 'right' as const,
   };
 
@@ -60,9 +58,9 @@ export default function ChangePassword() {
 
           <View style={{ marginTop: 'auto', gap: 10 }}>
             {!done && (
-              <Button title="שמירה" variant="lime" onPress={save} loading={busy} disabled={!current || next.length < MIN_PASSWORD} height={64} />
+              <Button title="שמירה" variant="primary" onPress={save} loading={busy} disabled={!current || next.length < MIN_PASSWORD} height={64} />
             )}
-            <Button title="חזרה" variant={dark ? 'nightGhost' : 'ghost'} onPress={() => router.back()} height={48} />
+            <Button title="חזרה" variant="ghost" onPress={() => router.back()} height={48} />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

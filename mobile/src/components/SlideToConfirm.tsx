@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Animated, I18nManager, PanResponder, View, type LayoutChangeEvent } from 'react-native';
 
-import { colors } from '@/theme';
+import { accent, colors, glow } from '@/theme';
 import { T } from './T';
 
 const KNOB = 48;
@@ -47,20 +47,20 @@ export function SlideToConfirm({ label, onConfirm, loading }: { label: string; o
       accessibilityActions={[{ name: 'activate' }]}
       onAccessibilityAction={() => onConfirm()}
       onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
-      style={{ height: 64, borderRadius: 32, backgroundColor: colors.ink, justifyContent: 'center', padding: PAD }}
+      style={{ height: 64, borderRadius: 32, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(217,124,249,0.35)', justifyContent: 'center', padding: PAD - 1 }}
     >
-      <T w="bold" size={18} color="#FFFFFF" style={{ position: 'absolute', alignSelf: 'center' }}>
+      <T w="bold" size={17} color={colors.soft} style={{ position: 'absolute', alignSelf: 'center' }}>
         {loading ? '' : label}
       </T>
       <Animated.View
         {...responder.panHandlers}
-        style={{
-          width: KNOB, height: KNOB, borderRadius: KNOB / 2, backgroundColor: colors.lime,
+        style={[{
+          width: KNOB, height: KNOB, borderRadius: KNOB / 2, backgroundColor: colors.pink,
           alignItems: 'center', justifyContent: 'center',
           transform: [{ translateX: Animated.multiply(x, I18nManager.isRTL ? -1 : 1) }],
-        }}
+        }, accent, glow]}
       >
-        {loading ? <ActivityIndicator color={colors.ink} /> : <T w="black" size={22}>{I18nManager.isRTL ? '‹' : '›'}</T>}
+        {loading ? <ActivityIndicator color={colors.onAccent} /> : <T w="black" size={22} color={colors.onAccent}>{I18nManager.isRTL ? '‹' : '›'}</T>}
       </Animated.View>
     </View>
   );

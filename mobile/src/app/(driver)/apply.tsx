@@ -55,17 +55,17 @@ function LicensePhoto({ side, uri, onPicked, error }: { side: Side; uri?: string
   return (
     <View style={{ flex: 1, gap: 6 }}>
       <Pressable accessibilityRole="button" accessibilityLabel={`צילום רישיון נהיגה, ${label}`} onPress={pick}
-        style={{ height: 120, borderRadius: radius.s, backgroundColor: colors.nightCard, overflow: 'hidden', alignItems: 'center', justifyContent: 'center',
-          borderWidth: 2, borderStyle: uri ? 'solid' : 'dashed', borderColor: uri ? colors.lime : error ? '#FF8A80' : colors.nightLine }}>
+        style={{ height: 120, borderRadius: radius.s, backgroundColor: colors.card, overflow: 'hidden', alignItems: 'center', justifyContent: 'center',
+          borderWidth: 2, borderStyle: uri ? 'solid' : 'dashed', borderColor: uri ? colors.cyan : error ? colors.danger : colors.muted }}>
         {uri ? <Image source={{ uri }} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : (
           <>
-            <T w="black" size={28} color={colors.lime}>+</T>
-            <T w="medium" size={14} color="#FFFFFF">{label}</T>
+            <T w="black" size={28} color={colors.pink}>+</T>
+            <T w="medium" size={14} color={colors.text}>{label}</T>
           </>
         )}
       </Pressable>
-      {uri && <T size={12} color={colors.nightMuted} style={{ textAlign: 'center' }}>לחיצה להחלפה</T>}
-      {error && <T size={13} color="#FF8A80">{error}</T>}
+      {uri && <T size={12} color={colors.muted} style={{ textAlign: 'center' }}>לחיצה להחלפה</T>}
+      {error && <T size={13} color={colors.danger}>{error}</T>}
     </View>
   );
 }
@@ -96,21 +96,21 @@ export default function Apply() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.night }}>
+    <SafeAreaView style={{ flex: 1 }}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled">
-          <T w="black" size={32} color="#FFFFFF">הרשמה כנהג</T>
+          <T w="black" size={34}>הרשמה כנהג</T>
 
-          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', backgroundColor: colors.nightCard, borderRadius: 20, padding: 4 }}>
+          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: 20, padding: 4 }}>
             {(['taxi', 'private'] as const).map((t) => (
               <Pressable key={t} accessibilityRole="radio" accessibilityState={{ checked: type === t }} onPress={() => setType(t)}
-                style={{ flex: 1, height: 44, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: type === t ? colors.lime : 'transparent' }}>
-                <T w="bold" size={15} color={type === t ? colors.ink : '#FFFFFF'}>{t === 'taxi' ? 'מונית מורשית' : 'רכב פרטי'}</T>
+                style={{ flex: 1, height: 44, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: type === t ? colors.raised : 'transparent', borderWidth: 1, borderColor: type === t ? 'rgba(93,212,242,0.35)' : 'transparent' }}>
+                <T w="bold" size={15} color={type === t ? colors.text : colors.muted}>{t === 'taxi' ? 'מונית מורשית' : 'רכב פרטי'}</T>
               </Pressable>
             ))}
           </View>
           {type === 'private' && (
-            <T size={14} color={colors.nightMuted}>נהגים פרטיים יוכלו לקבל נסיעות רק אחרי שהחוק יאפשר זאת. אפשר להירשם כבר עכשיו.</T>
+            <T size={14} color={colors.muted}>נהגים פרטיים יוכלו לקבל נסיעות רק אחרי שהחוק יאפשר זאת. אפשר להירשם כבר עכשיו.</T>
           )}
 
           {FIELDS.filter((f) => !f.taxiOnly || type === 'taxi').map((f) => f.date ? (
@@ -124,26 +124,26 @@ export default function Apply() {
                 yearOnly={f.date.yearOnly}
                 initialYearsFromNow={f.date.initialYearsFromNow}
               />
-              {errors[f.key]?.[0] && <T size={13} color="#FF8A80">{errors[f.key][0]}</T>}
+              {errors[f.key]?.[0] && <T size={13} color={colors.danger}>{errors[f.key][0]}</T>}
             </View>
           ) : (
             <View key={f.key} style={{ gap: 6 }}>
-              <T w="medium" size={14} color={colors.nightMuted}>{f.label}</T>
+              <T w="medium" size={14} color={colors.muted}>{f.label}</T>
               <TextInput
                 value={values[f.key] ?? ''}
                 onChangeText={(v) => setValues((s) => ({ ...s, [f.key]: v }))}
                 placeholder={f.placeholder}
-                placeholderTextColor={colors.nightLine}
+                placeholderTextColor={colors.muted}
                 keyboardType={f.keyboard}
                 accessibilityLabel={f.label}
-                style={{ height: 56, borderRadius: radius.s, backgroundColor: colors.nightCard, paddingHorizontal: 16, color: '#FFFFFF', fontFamily: fonts.medium, fontSize: 17, textAlign: 'right' }}
+                style={{ height: 56, borderRadius: radius.s, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 16, color: colors.text, fontFamily: fonts.medium, fontSize: 17, textAlign: 'right' }}
               />
-              {errors[f.key]?.[0] && <T size={13} color="#FF8A80">{errors[f.key][0]}</T>}
+              {errors[f.key]?.[0] && <T size={13} color={colors.danger}>{errors[f.key][0]}</T>}
             </View>
           ))}
 
           <View style={{ gap: 6 }}>
-            <T w="medium" size={14} color={colors.nightMuted}>צילום רישיון הנהיגה, משני הצדדים</T>
+            <T w="medium" size={14} color={colors.muted}>צילום רישיון הנהיגה, משני הצדדים</T>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               {(['front', 'back'] as const).map((side) => (
                 <LicensePhoto key={side} side={side} uri={photos[side]} error={errors[`license_${side}`]?.[0]}
@@ -152,9 +152,9 @@ export default function Apply() {
             </View>
           </View>
 
-          {error && <T w="medium" color="#FF8A80">{error}</T>}
-          <Button title="שליחה לאישור" variant="lime" onPress={submit} loading={busy} height={64} />
-          <Button title="חזרה" variant="nightGhost" onPress={() => router.back()} height={48} />
+          {error && <T w="medium" color={colors.danger}>{error}</T>}
+          <Button title="שליחה לאישור" variant="primary" onPress={submit} loading={busy} height={64} />
+          <Button title="חזרה" variant="ghost" onPress={() => router.back()} height={48} />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
