@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
 import type { RideStatus } from '@/lib/types';
-import { colors } from '@/theme';
+import { accent, colors } from '@/theme';
 import { T } from './T';
 
 const STAGES: { key: RideStatus[]; label: string }[] = [
@@ -18,8 +18,8 @@ export function StageBar({ status }: { status: RideStatus }) {
     <View accessibilityLabel={`שלב: ${STAGES[current].label}`} style={{ flexDirection: 'row', gap: 6 }}>
       {STAGES.map((s, i) => (
         <View key={s.label} style={{ flex: 1, gap: 6 }}>
-          <View style={{ height: 6, borderRadius: 3, backgroundColor: i <= current ? colors.lime : 'rgba(255,255,255,0.25)' }} />
-          <T size={12} w={i === current ? 'bold' : 'regular'} color={i === current ? '#FFFFFF' : colors.indigoSoft}>{s.label}</T>
+          <View style={[{ height: 6, borderRadius: 3, backgroundColor: i <= current ? colors.pink : 'rgba(255,255,255,0.12)' }, i <= current && accent]} />
+          <T size={12} w={i === current ? 'bold' : 'regular'} color={i === current ? colors.text : colors.muted}>{s.label}</T>
         </View>
       ))}
     </View>

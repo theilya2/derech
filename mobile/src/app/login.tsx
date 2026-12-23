@@ -4,7 +4,9 @@ import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'rea
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
+import { Rise } from '@/components/Rise';
 import { T } from '@/components/T';
+import { Tag } from '@/components/Tag';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { APP_VARIANT } from '@/lib/config';
@@ -15,8 +17,8 @@ const MIN_PASSWORD = 8;
 export default function Login() {
   const { signIn } = useAuth();
   const dark = APP_VARIANT === 'driver';
-  const fg = dark ? '#FFFFFF' : colors.ink;
-  const muted = dark ? colors.nightMuted : colors.muted;
+  const fg = colors.text;
+  const muted = colors.muted;
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
@@ -26,7 +28,7 @@ export default function Login() {
   const [forgot, setForgot] = useState(false);
 
   const input = {
-    height: 64, borderRadius: radius.m, backgroundColor: dark ? colors.nightCard : colors.card,
+    height: 64, borderRadius: radius.m, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line,
     paddingHorizontal: 20, fontFamily: fonts.bold, fontSize: 22, color: fg, textAlign: 'right' as const,
   };
 
@@ -57,10 +59,10 @@ export default function Login() {
     <SafeAreaView style={{ flex: 1 }}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 20, gap: 16 }} keyboardShouldPersistTaps="handled">
-          <View style={{ marginTop: 40, gap: 6 }}>
-            <T w="medium" size={16} color={muted}>{dark ? 'דרך לנהגים' : 'דרך'}</T>
-            <T w="black" size={40} color={fg} style={{ lineHeight: 44 }}>{registering ? 'נעים להכיר' : 'כניסה'}</T>
-          </View>
+          <Rise style={{ marginTop: 40, gap: 10 }}>
+            <Tag label={dark ? 'דרך לנהגים' : 'דרך'} />
+            <T w="black" size={44} color={fg} style={{ lineHeight: 50 }}>{registering ? 'נעים להכיר' : 'כניסה'}</T>
+          </Rise>
 
           {registering && (
             <TextInput
@@ -105,15 +107,15 @@ export default function Login() {
           )}
 
           <View style={{ marginTop: 'auto', gap: 10 }}>
-            <Button title={registering ? 'הרשמה' : 'התחבר'} variant="lime" onPress={submit} loading={busy} disabled={!ready} height={64} />
+            <Button title={registering ? 'הרשמה' : 'התחבר'} variant="primary" onPress={submit} loading={busy} disabled={!ready} height={64} />
             <Button
               title={registering ? 'כבר רשומים? כניסה' : 'פעם ראשונה? הרשמה'}
-              variant={dark ? 'nightGhost' : 'ghost'}
+              variant="ghost"
               onPress={switchMode}
               height={48}
             />
             {!registering && !forgot && (
-              <Button title="שכחתי סיסמה" variant={dark ? 'nightGhost' : 'ghost'} onPress={() => setForgot(true)} height={44} />
+              <Button title="שכחתי סיסמה" variant="ghost" onPress={() => setForgot(true)} height={44} />
             )}
           </View>
         </ScrollView>

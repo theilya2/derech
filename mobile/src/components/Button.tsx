@@ -1,22 +1,21 @@
 import { ActivityIndicator, Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, radius } from '@/theme';
+import { accent, colors, glow, radius } from '@/theme';
 import { T } from './T';
 
-type Variant = 'primary' | 'lime' | 'ghost' | 'danger' | 'nightGhost';
+type Variant = 'primary' | 'ghost' | 'danger';
 
-const styles: Record<Variant, { bg: string; fg: string; border?: string }> = {
-  primary: { bg: colors.ink, fg: '#FFFFFF' },
-  lime: { bg: colors.lime, fg: colors.ink },
-  ghost: { bg: 'transparent', fg: colors.ink, border: colors.line },
-  danger: { bg: 'transparent', fg: colors.danger, border: colors.line },
-  nightGhost: { bg: 'transparent', fg: '#FFFFFF', border: colors.nightLine },
+const styles: Record<Variant, { fg: string; border?: string }> = {
+  primary: { fg: colors.onAccent },
+  ghost: { fg: colors.text, border: colors.lineStrong },
+  danger: { fg: colors.danger, border: colors.dangerLine },
 };
 
 export function Button({
   title, variant = 'primary', loading, height = 56, style, disabled, ...rest
 }: PressableProps & { title: string; variant?: Variant; loading?: boolean; height?: number; style?: StyleProp<ViewStyle> }) {
   const s = styles[variant];
+  const primary = variant === 'primary';
   return (
     <Pressable
       accessibilityRole="button"
@@ -24,17 +23,18 @@ export function Button({
       style={({ pressed }) => [{
         height,
         borderRadius: radius.pill,
-        backgroundColor: s.bg,
+        backgroundColor: primary ? colors.pink : 'transparent',
         borderWidth: s.border ? 1 : 0,
         borderColor: s.border,
         alignItems: 'center',
         justifyContent: 'center',
         paddingHorizontal: 20,
-        opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
-      }, style]}
+        opacity: disabled ? 0.4 : pressed ? 0.85 : 1,
+        transform: [{ scale: pressed ? 0.98 : 1 }],
+      }, primary && accent, primary && !disabled && glow, style]}
       {...rest}
     >
-      {loading ? <ActivityIndicator color={s.fg} /> : <T w="bold" size={height >= 56 ? 18 : 15} color={s.fg}>{title}</T>}
+      {loading ? <ActivityIndicator color={s.fg} /> : <T w={primary ? 'heavy' : 'bold'} size={height >= 80 ? 24 : height >= 56 ? 18 : 15} color={s.fg}>{title}</T>}
     </Pressable>
   );
 }

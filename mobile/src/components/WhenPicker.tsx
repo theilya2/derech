@@ -55,33 +55,33 @@ export function WhenPicker({ value, onChange, minAheadMin }: Props) {
 
   return (
     <>
-      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', backgroundColor: colors.soft, borderRadius: 20, padding: 4 }}>
+      <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: colors.line, borderRadius: 18, padding: 4 }}>
         <Pressable accessibilityRole="radio" accessibilityState={{ checked: !value }} onPress={() => onChange(null)}
-          style={{ flex: 1, height: 40, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: !value ? colors.card : 'transparent' }}>
-          <T w={!value ? 'bold' : 'medium'} size={14}>עכשיו</T>
+          style={{ flex: 1, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: !value ? colors.raised : 'transparent', borderWidth: 1, borderColor: !value ? 'rgba(93,212,242,0.35)' : 'transparent' }}>
+          <T w={!value ? 'bold' : 'medium'} size={14} color={!value ? colors.text : colors.muted}>עכשיו</T>
         </Pressable>
         <Pressable accessibilityRole="radio" accessibilityState={{ checked: !!value }} onPress={startEditing}
-          style={{ flex: 1, height: 40, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: value ? colors.card : 'transparent' }}>
-          <T w={value ? 'bold' : 'medium'} size={14}>{value ? whenLabel(value) : 'מראש: יום ושעה'}</T>
+          style={{ flex: 1, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: value ? colors.raised : 'transparent', borderWidth: 1, borderColor: value ? 'rgba(93,212,242,0.35)' : 'transparent' }}>
+          <T w={value ? 'bold' : 'medium'} size={14} color={value ? colors.text : colors.muted}>{value ? whenLabel(value) : 'מראש: יום ושעה'}</T>
         </Pressable>
       </View>
 
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' }} onPress={() => setOpen(false)} />
-        <View style={{ backgroundColor: colors.ground, borderTopLeftRadius: radius.l, borderTopRightRadius: radius.l, padding: 20, gap: 16 }}>
+        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' }} onPress={() => setOpen(false)} />
+        <View style={{ backgroundColor: colors.card, borderTopWidth: 1, borderColor: colors.line, borderTopLeftRadius: radius.l, borderTopRightRadius: radius.l, padding: 20, gap: 16 }}>
           <T w="black" size={22}>מתי לאסוף אותך?</T>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 88, height: 44, borderRadius: radius.s, backgroundColor: colors.card }} />
-            <Column light flex={2} items={dayLabels} index={sel.day} onChange={(i) => setSel((s) => ({ ...s, day: i }))} />
-            <Column light items={HOURS.map(pad)} index={sel.hour} onChange={(i) => setSel((s) => ({ ...s, hour: i }))} />
-            <Column light items={MINUTES.map(pad)} index={sel.min} onChange={(i) => setSel((s) => ({ ...s, min: i }))} />
+            <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 88, height: 44, borderRadius: radius.s, backgroundColor: colors.raised }} />
+            <Column flex={2} items={dayLabels} index={sel.day} onChange={(i) => setSel((s) => ({ ...s, day: i }))} />
+            <Column items={HOURS.map(pad)} index={sel.hour} onChange={(i) => setSel((s) => ({ ...s, hour: i }))} />
+            <Column items={MINUTES.map(pad)} index={sel.min} onChange={(i) => setSel((s) => ({ ...s, min: i }))} />
           </View>
           {tooSoon && (
             <T size={14} color={colors.danger}>
               הזמנה מראש אפשרית מ־{whenLabel(earliest())}. לנסיעה קרובה יותר בחרו "עכשיו".
             </T>
           )}
-          <Button title="אישור" variant="lime" height={56} disabled={tooSoon} onPress={() => { onChange(picked()); setOpen(false); }} />
+          <Button title="אישור" variant="primary" height={56} disabled={tooSoon} onPress={() => { onChange(picked()); setOpen(false); }} />
         </View>
       </Modal>
     </>

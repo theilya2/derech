@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/Button';
 import { DriverNumber } from '@/components/DriverNumber';
+import { Pulse } from '@/components/Pulse';
 import { T } from '@/components/T';
 import { api, ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -13,7 +14,7 @@ import { km, minutes, payLabel, shekels, when } from '@/lib/format';
 import { usePolling } from '@/lib/usePolling';
 import { usePrivateEvent } from '@/lib/realtime';
 import type { DriverProfile, LatLng, OpenRide, Ride } from '@/lib/types';
-import { colors, radius } from '@/theme';
+import { accent, colors, glow, radius } from '@/theme';
 
 const DAILY_GOAL = 60000; // agorot; becomes a driver setting later
 const RADIUS_CHOICES = [0, 3, 5, 10, 20, 50];
@@ -139,23 +140,23 @@ export default function DriverHome() {
     }
   }
 
-  if (profile === undefined) return <View style={{ flex: 1, backgroundColor: colors.night }} />;
+  if (profile === undefined) return <View style={{ flex: 1 }} />;
 
   if (profile === null || profile.status !== 'approved') {
     const pending = profile?.status === 'pending';
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.night, padding: 20, gap: 12 }}>
-        <T w="black" size={36} color="#FFFFFF" style={{ marginTop: 40, lineHeight: 42 }}>
+      <SafeAreaView style={{ flex: 1, padding: 20, gap: 12 }}>
+        <T w="black" size={36} color={colors.text} style={{ marginTop: 40, lineHeight: 42 }}>
           {pending ? 'הבקשה שלך בבדיקה' : profile ? 'החשבון לא פעיל' : 'נוהגים איתנו?'}
         </T>
-        <T size={16} color={colors.nightMuted}>
+        <T size={16} color={colors.muted}>
           {pending ? 'נעדכן אותך כשהמסמכים יאושרו.' : profile?.admin_note ?? 'מלאו פרטי רישיון ורכב, ואחרי אישור תוכלו לקבל נסיעות.'}
         </T>
         {profile?.driver_number && <DriverNumber number={profile.driver_number} />}
         <View style={{ marginTop: 'auto', gap: 10 }}>
-          {!pending && <Button title={profile ? 'עדכון פרטים' : 'הרשמה כנהג'} variant="lime" onPress={() => router.push('/apply')} height={64} />}
-          <Button title="שינוי סיסמה" variant="nightGhost" onPress={() => router.push('/password')} height={44} />
-          <Button title="יציאה" variant="nightGhost" onPress={signOut} height={48} />
+          {!pending && <Button title={profile ? 'עדכון פרטים' : 'הרשמה כנהג'} variant="primary" onPress={() => router.push('/apply')} height={64} />}
+          <Button title="שינוי סיסמה" variant="ghost" onPress={() => router.push('/password')} height={44} />
+          <Button title="יציאה" variant="ghost" onPress={signOut} height={48} />
         </View>
       </SafeAreaView>
     );
@@ -164,57 +165,57 @@ export default function DriverHome() {
   const pct = Math.min(1, today / DAILY_GOAL);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.night }}>
+    <SafeAreaView style={{ flex: 1 }}>
       <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 8 }}>
         <Pressable accessibilityRole="switch" accessibilityState={{ checked: online }} onPress={toggleOnline}
-          style={{ flex: 1, height: 56, borderRadius: 28, backgroundColor: colors.nightCard, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8 }}>
-          <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: online ? colors.lime : colors.nightLine, alignItems: 'center', justifyContent: 'center' }}>
-            <T w="black" size={16} color={online ? colors.ink : '#FFFFFF'}>⏻</T>
+          style={{ flex: 1, height: 60, borderRadius: 30, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8 }}>
+          <View style={[{ width: 44, height: 44, borderRadius: 22, backgroundColor: online ? colors.pink : colors.raised, alignItems: 'center', justifyContent: 'center' }, online && accent, online && glow]}>
+            <T w="black" size={17} color={online ? colors.onAccent : colors.muted}>⏻</T>
           </View>
-          <T w="bold" size={16} color="#FFFFFF">{online ? 'מחובר' : 'לא מחובר'}</T>
+          <T w="heavy" size={17} color={online ? colors.text : colors.soft}>{online ? 'מחובר' : 'לא מחובר'}</T>
         </Pressable>
-        <View style={{ height: 56, borderRadius: 28, backgroundColor: colors.nightCard, paddingHorizontal: 16, justifyContent: 'center' }}>
-          <T size={12} color={colors.nightMuted}>היום · יעד {shekels(DAILY_GOAL)}</T>
+        <View style={{ height: 60, borderRadius: 30, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 16, justifyContent: 'center' }}>
+          <T size={12} color={colors.muted}>היום · יעד {shekels(DAILY_GOAL)}</T>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <T w="black" size={17} color="#FFFFFF">{shekels(today)}</T>
-            <View style={{ width: 60, height: 6, borderRadius: 3, backgroundColor: colors.nightLine, overflow: 'hidden' }}>
-              <View style={{ width: `${pct * 100}%`, height: 6, backgroundColor: colors.lime }} />
+            <T w="black" size={17} color={colors.text}>{shekels(today)}</T>
+            <View style={{ width: 60, height: 6, borderRadius: 3, backgroundColor: colors.raised, overflow: 'hidden' }}>
+              <View style={[{ width: `${pct * 100}%`, height: 6, backgroundColor: colors.pink }, accent]} />
             </View>
           </View>
         </View>
       </View>
 
-      {error && <T w="medium" color="#FF8A80" style={{ paddingHorizontal: 20, paddingTop: 12 }}>{error}</T>}
+      {error && <T w="medium" color={colors.danger} style={{ paddingHorizontal: 20, paddingTop: 12 }}>{error}</T>}
 
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
         {profile.billing?.enabled && (
           <Pressable accessibilityRole="button" onPress={() => router.push('/billing')}
-            style={{ backgroundColor: profile.billing.blocked ? '#3A1F1F' : colors.nightCard, borderRadius: radius.m, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            style={{ backgroundColor: profile.billing.blocked ? colors.dangerBg : colors.card, borderWidth: 1, borderColor: profile.billing.blocked ? colors.dangerLine : colors.line, borderRadius: radius.m, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <View style={{ flex: 1, gap: 2 }}>
-              <T w="bold" size={14} color={profile.billing.blocked ? '#FF8A80' : '#FFFFFF'}>
+              <T w="bold" size={14} color={profile.billing.blocked ? colors.danger : colors.text}>
                 {profile.billing.blocked ? 'החשבון עצור עד לתשלום לדרך' : profile.billing.balance > 0 ? 'לתשלום לדרך' : 'החשבון מול דרך'}
               </T>
-              <T size={12} color={colors.nightMuted}>לפירוט ואיך משלמים ›</T>
+              <T size={12} color={colors.muted}>לפירוט ואיך משלמים ›</T>
             </View>
-            <T w="black" size={20} color={profile.billing.balance > 0 ? '#FF8A80' : colors.lime}>{shekels(Math.abs(profile.billing.balance))}</T>
+            <T w="black" size={20} color={profile.billing.balance > 0 ? colors.danger : colors.cyan}>{shekels(Math.abs(profile.billing.balance))}</T>
           </Pressable>
         )}
 
         {profile.warnings_count > 0 && (
-          <View style={{ backgroundColor: '#3A1F1F', borderRadius: radius.m, padding: 12 }}>
-            <T w="bold" size={14} color="#FF8A80">יש לך {profile.warnings_count} אזהרות. בעוד אזהרה החשבון יושעה.</T>
+          <View style={{ backgroundColor: colors.dangerBg, borderRadius: radius.m, padding: 12 }}>
+            <T w="bold" size={14} color={colors.danger}>יש לך {profile.warnings_count} אזהרות. בעוד אזהרה החשבון יושעה.</T>
           </View>
         )}
 
         <View style={{ gap: 6 }}>
-          <T size={13} color={colors.nightMuted}>אילו נסיעות להציג לי</T>
+          <T size={13} color={colors.muted}>אילו נסיעות להציג לי</T>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {RADIUS_CHOICES.map((km) => {
               const on = profile.ride_radius_km === km;
               return (
                 <Pressable key={km} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setRadius(km)}
-                  style={{ height: 40, paddingHorizontal: 16, borderRadius: 20, justifyContent: 'center', backgroundColor: on ? colors.lime : colors.nightCard }}>
-                  <T w="bold" size={14} color={on ? colors.ink : '#FFFFFF'}>{km === 0 ? 'כל הנסיעות' : `עד ${km} ק״מ`}</T>
+                  style={{ height: 40, paddingHorizontal: 16, borderRadius: 20, justifyContent: 'center', backgroundColor: on ? colors.raised : colors.card, borderWidth: 1, borderColor: on ? colors.pink : colors.line, boxShadow: on ? '0 0 14px 0 rgba(217,124,249,0.3)' : undefined }}>
+                  <T w="bold" size={14} color={on ? colors.text : colors.soft}>{km === 0 ? 'כל הנסיעות' : `עד ${km} ק״מ`}</T>
                 </Pressable>
               );
             })}
@@ -223,39 +224,40 @@ export default function DriverHome() {
 
         {!online ? (
           <View style={{ alignItems: 'center', paddingVertical: 40, gap: 8 }}>
-            <T w="black" size={28} color="#FFFFFF" style={{ textAlign: 'center' }}>אתה לא מחובר</T>
-            <T size={16} color={colors.nightMuted} style={{ textAlign: 'center' }}>לחץ על "לא מחובר" כדי לראות נסיעות ולהציע מחיר.</T>
+            <T w="black" size={28} color={colors.text} style={{ textAlign: 'center' }}>אתה לא מחובר</T>
+            <T size={16} color={colors.muted} style={{ textAlign: 'center' }}>לחץ על "לא מחובר" כדי לראות נסיעות ולהציע מחיר.</T>
           </View>
         ) : openRides.length === 0 ? (
-          <View style={{ alignItems: 'center', paddingVertical: 40, gap: 8 }}>
-            <T w="black" size={28} color="#FFFFFF" style={{ textAlign: 'center' }}>מחכים לנסיעות…</T>
-            <T size={16} color={colors.nightMuted} style={{ textAlign: 'center' }}>כשנוסע יזמין, הנסיעה תופיע כאן ותוכל להציע מחיר.</T>
+          <View style={{ alignItems: 'center', paddingVertical: 24, gap: 8 }}>
+            <Pulse glyph="◎" />
+            <T w="black" size={28} style={{ textAlign: 'center' }}>מחכים <T w="black" size={28} color={colors.pink}>לנסיעות…</T></T>
+            <T size={16} color={colors.muted} style={{ textAlign: 'center' }}>כשנוסע יזמין, הנסיעה תופיע כאן ותוכל להציע מחיר.</T>
           </View>
         ) : (
           openRides.map((r) => {
             const sent = r.my_bid != null && (draft[r.id] == null || draft[r.id] === r.my_bid);
             return (
-              <View key={r.id} style={{ backgroundColor: colors.nightCard, borderRadius: radius.l, padding: 16, gap: 10 }}>
-                <T w="medium" size={14} color={colors.nightMuted}>
+              <View key={r.id} style={{ backgroundColor: colors.card, borderWidth: 1, borderColor: sent ? colors.line : 'rgba(217,124,249,0.4)', borderRadius: radius.l, padding: 18, gap: 10 }}>
+                <T w="medium" size={14} color={colors.muted}>
                   {r.scheduled_at ? `הזמנה מראש · ${when(r.scheduled_at)}` : `עכשיו · ${km(r.distance_m)} ממך`} · {payLabel(r.payment_method)}
                 </T>
-                <T w="bold" size={17} color="#FFFFFF">● {r.pickup.address ?? 'נקודת איסוף'}</T>
-                <T w="bold" size={17} color="#FFFFFF">■ {r.dropoff.address ?? 'יעד'}</T>
-                <T size={14} color={colors.nightMuted}>{km(r.estimated_distance_m)} · {minutes(r.estimated_duration_s)} · מחיר משוער {shekels(r.estimated_fare)}</T>
+                <T w="bold" size={17}><T w="bold" size={17} color={colors.pink}>● </T>{r.pickup.address ?? 'נקודת איסוף'}</T>
+                <T w="bold" size={17}><T w="bold" size={17} color={colors.cyan}>■ </T>{r.dropoff.address ?? 'יעד'}</T>
+                <T size={14} color={colors.muted}>{km(r.estimated_distance_m)} · {minutes(r.estimated_duration_s)} · מחיר משוער {shekels(r.estimated_fare)}</T>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                   <Pressable accessibilityRole="button" accessibilityLabel="פחות 5 שקלים" onPress={() => nudge(r, -500)}
-                    style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: colors.nightLine, alignItems: 'center', justifyContent: 'center' }}>
-                    <T w="black" size={22} color="#FFFFFF">−</T>
+                    style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.lineStrong, alignItems: 'center', justifyContent: 'center' }}>
+                    <T w="black" size={22}>−</T>
                   </Pressable>
-                  <T w="black" size={34} color="#FFFFFF" style={{ flex: 1, textAlign: 'center' }}>{shekels(offerFor(r))}</T>
+                  <T w="black" size={42} color={colors.pink} style={{ flex: 1, textAlign: 'center' }}>{shekels(offerFor(r))}</T>
                   <Pressable accessibilityRole="button" accessibilityLabel="עוד 5 שקלים" onPress={() => nudge(r, 500)}
-                    style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: colors.nightLine, alignItems: 'center', justifyContent: 'center' }}>
-                    <T w="black" size={22} color="#FFFFFF">+</T>
+                    style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.lineStrong, alignItems: 'center', justifyContent: 'center' }}>
+                    <T w="black" size={22}>+</T>
                   </Pressable>
                 </View>
                 <Button
                   title={sent ? `ההצעה נשלחה (${shekels(r.my_bid)}) · מחכים לנוסע` : r.my_bid != null ? 'עדכן הצעה' : 'שלח הצעה'}
-                  variant={sent ? 'nightGhost' : 'lime'}
+                  variant={sent ? 'ghost' : 'primary'}
                   height={56}
                   loading={sending === r.id}
                   disabled={sent}
@@ -268,21 +270,21 @@ export default function DriverHome() {
 
         {scheduled.length > 0 && (
           <View style={{ gap: 8, marginTop: 8 }}>
-            <T w="bold" size={16} color="#FFFFFF">נסיעות מתוכננות שלי</T>
+            <T w="bold" size={16} color={colors.text}>נסיעות מתוכננות שלי</T>
             {scheduled.map((r) => (
-              <View key={r.id} style={{ backgroundColor: colors.nightCard, borderRadius: radius.m, padding: 14, gap: 6 }}>
-                <T w="bold" size={16} color={colors.lime}>{r.scheduled_at ? when(r.scheduled_at) : ''} · {shekels(r.agreed_fare)}</T>
-                <T size={14} color="#FFFFFF">● {r.pickup.address ?? 'נקודת איסוף'}</T>
-                <T size={14} color="#FFFFFF">■ {r.dropoff.address ?? 'יעד'}</T>
-                <T size={13} color={colors.nightMuted}>הנסיעה תעבור למסך הנסיעה חצי שעה לפני הזמן.</T>
-                <Button title="ביטול" variant="nightGhost" height={44} onPress={() => cancelScheduled(r)} />
+              <View key={r.id} style={{ backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, borderRadius: radius.m, padding: 14, gap: 6 }}>
+                <T w="heavy" size={16} color={colors.pink}>{r.scheduled_at ? when(r.scheduled_at) : ''} · {shekels(r.agreed_fare)}</T>
+                <T size={14} color={colors.text}>● {r.pickup.address ?? 'נקודת איסוף'}</T>
+                <T size={14} color={colors.text}>■ {r.dropoff.address ?? 'יעד'}</T>
+                <T size={13} color={colors.muted}>הנסיעה תעבור למסך הנסיעה חצי שעה לפני הזמן.</T>
+                <Button title="ביטול" variant="ghost" height={44} onPress={() => cancelScheduled(r)} />
               </View>
             ))}
           </View>
         )}
 
         {profile.driver_number && <DriverNumber number={profile.driver_number} />}
-        <Button title="שינוי סיסמה" variant="nightGhost" onPress={() => router.push('/password')} height={44} />
+        <Button title="שינוי סיסמה" variant="ghost" onPress={() => router.push('/password')} height={44} />
       </ScrollView>
     </SafeAreaView>
   );
